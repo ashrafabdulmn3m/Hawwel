@@ -7,6 +7,27 @@
     <language>en</language>
 
     <item>
+      <title>Version 2.1.0</title>
+      <pubDate>Sun, 27 Dec 2026 18:25:08 +0200</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+        <ul>
+          <li>New (Beta): automatic conversion as you type. Turn it on in Settings</li>
+          <li>New (Beta): fix mixed text. Select a sentence and press ⌃⇧⌘K to convert only the wrong words</li>
+          <li>With nothing selected, the shortcut converts the last word</li>
+          <li>More accurate conversion: words like "right" and "night", capital letters, and Arabic tanween</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.1.0/Hawwel-2.1.0.dmg"
+        sparkle:edSignature="/38kZwJZX0AdaPvmrUMUyKPDI75Qhk3lZSZ0b3OZfAWOsbDVPnRGPHgkVLURLwR7IO8YX2RrRaAsIFicvSOCDQ=="
+        length="2880771"
+        type="application/octet-stream"/>
+    </item>
+
+    <item>
       <title>Version 2.0.2</title>
       <pubDate>Wed, 25 Nov 2026 21:00:00 +0200</pubDate>
       <sparkle:version>9</sparkle:version>

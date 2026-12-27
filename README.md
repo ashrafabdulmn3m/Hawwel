@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/ashrafabdulmn3m/Hawwel/releases/download/win-v2.0.0/Hawwel-Setup.exe"><b>⬇️ Download Hawwel Windows</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.0.2/Hawwel-2.0.2.dmg"><b>⬇️ Download Hawwel MacOS</b></a>
+  <a href="https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.1.0/Hawwel-2.1.0.dmg"><b>⬇️ Download Hawwel MacOS</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="https://github.com/ashrafabdulmn3m/Hawwel/releases/download/linux-v2.0.0/Hawwel-Linux.tar.gz"><b>⬇️ Download Hawwel Linux</b></a>
 </p>
@@ -26,18 +26,21 @@ Hawwel is a small app for **macOS, Windows and Linux** that converts text typed 
 `lvpfh` → `مرحبا`  and  `مرحبا` → `lvpfh`
 
 - Works in any app: browsers, Word, Notes, Photoshop and more.
-- Nothing selected? Hawwel asks you to select the text first.
+- Nothing selected? On Mac, Hawwel converts the last word. On Windows and Linux, it asks you to select the text first.
+- **Automatic conversion as you type (Beta, Mac only):** type a word in the wrong layout, press Space or Enter, and Hawwel fixes it. Off by default: turn it on in Settings.
+- **Fix mixed text (Beta, Mac only):** select a sentence and press `⌃⇧⌘K`. Only the words typed in the wrong layout are converted.
 - Detects the direction automatically.
 - Choose your own shortcut (default: `⌃K` on Mac, `Ctrl + Alt + K` on Windows and Linux).
 - Optional menu bar / system tray icon and launch at login.
 - Arabic and English interface, light/dark mode, an Activity tab with your conversion stats, an optional quiet sound, and (on Mac and Windows) switching the keyboard to the right language after converting.
-- Works offline. No data is collected: stats stay on your computer and the text itself is never saved. The only network use is the optional update check.
+- Works offline. No data is collected: stats stay on your computer and the text you convert is not saved. One exception: if you undo an automatic conversion on Mac, Hawwel remembers that word on your Mac so it won't convert it again. The only network use is the optional update check.
+
 ## Download
 
 | Platform | Download | Requirements |
 |---|---|---|
 | **Windows** | [**Download Hawwel Windows**](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/win-v2.0.0/Hawwel-Setup.exe) (`Hawwel-Setup.exe`) | Windows 10 or 11, 64-bit |
-| **macOS** | [**Download Hawwel MacOS**](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.0.2/Hawwel-2.0.2.dmg) (`Hawwel-2.0.2.dmg`) | macOS 14 or later |
+| **macOS** | [**Download Hawwel MacOS**](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.1.0/Hawwel-2.1.0.dmg) (`Hawwel-2.1.0.dmg`) | macOS 14 or later |
 | **Linux** | [**Download Hawwel Linux**](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/linux-v2.0.0/Hawwel-Linux.tar.gz) (`Hawwel-Linux.tar.gz`) | Python 3.9+, X11 or Wayland |
 
 Older versions and release notes are on the [Releases page](https://github.com/ashrafabdulmn3m/Hawwel/releases).
@@ -58,8 +61,8 @@ To remove it: **Settings → Apps → Installed apps → Hawwel → Uninstall**.
 
 ## Install on macOS
 
-1. Download [`Hawwel-2.0.2.dmg`](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.0.2/Hawwel-2.0.2.dmg).
-2. Open `Hawwel-2.0.2.dmg` and drag **Hawwel** to **Applications**.
+1. Download [`Hawwel-2.1.0.dmg`](https://github.com/ashrafabdulmn3m/Hawwel/releases/download/macos-v2.1.0/Hawwel-2.1.0.dmg).
+2. Open `Hawwel-2.1.0.dmg` and drag **Hawwel** to **Applications**.
 3. Open it. macOS will warn that the app is from an unidentified developer, because this version isn't notarized by Apple yet.
 4. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 5. If you don't see the button, run this in Terminal and open the app again:
@@ -96,6 +99,8 @@ You can change the shortcut from the Hawwel window.
 To copy the selected text and paste the converted text into other apps, Hawwel sends the same keystrokes you would (⌘C and ⌘V). In Adobe apps it types the converted text directly instead. Your clipboard is restored right after.
 
 On Windows it works the same way (Ctrl+C and Ctrl+V), but Windows doesn't ask for any permission.
+
+If you turn on automatic conversion on Mac (Beta), Hawwel also follows the word you are typing so it can fix it. This stays on your Mac. It doesn't convert anything in Terminal and code editors, and macOS hides password fields from it.
 
 ## Build from source
 
