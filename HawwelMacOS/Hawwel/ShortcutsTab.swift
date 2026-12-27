@@ -6,6 +6,7 @@ typealias KeyboardShortcutsShortcut = KeyboardShortcuts.Shortcut
 
 struct ShortcutsTab: View {
     @EnvironmentObject var recorder: ShortcutRecorder
+    @AppStorage(Prefs.fixMixed) private var fixMixed = true
 
     var body: some View {
         VStack(spacing: HW.gap) {
@@ -19,24 +20,22 @@ struct ShortcutsTab: View {
                     ListRow(title: L("sc.flip.title"), detail: L("sc.flip.desc")) {
                         HStack(spacing: 8) {
                             Keycaps(parts: recorder.parts)
-                            Button(L("sc.change")) { recorder.start() }
+                            Button(L("sc.change")) { recorder.start(.convert) }
+                                .buttonStyle(HWButtonStyle())
+                        }
+                    }
+                    RowDivider()
+                    ListRow(title: L("sc.fix.title"), detail: fixMixed ? L("sc.fix.desc") : L("sc.fix.off"),
+                            badge: L("badge.beta")) {
+                        HStack(spacing: 8) {
+                            Keycaps(parts: recorder.fixParts)
+                                .opacity(fixMixed ? 1 : 0.45)
+                            Button(L("sc.change")) { recorder.start(.fixMixed) }
                                 .buttonStyle(HWButtonStyle())
                         }
                     }
                 }
             }
-
-            // الميزات الجاية (اختياري في التصميم)
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L("sc.soon.title")).font(HW.font(13, .medium))
-                    Text(L("sc.soon.desc")).font(HW.font(11.5)).foregroundStyle(HW.muted)
-                }
-                Spacer(minLength: 8)
-                Pill(text: L("sc.soon"), kind: .soon, showDot: false)
-            }
-            .hwCard()
-            .opacity(0.6)
 
             HStack {
                 Text(L("sc.foot")).font(HW.font(11.5)).foregroundStyle(HW.muted)

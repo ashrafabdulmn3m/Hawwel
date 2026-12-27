@@ -4,6 +4,8 @@ import KeyboardShortcuts
 
 extension KeyboardShortcuts.Name {
     static let convert = Self("convert", initial: .init(.k, modifiers: [.control]))
+    /// تصليح الكلمات الغلط بس جوّه الكلام المحدد
+    static let fixMixed = Self("fixMixed", initial: .init(.k, modifiers: [.command, .control, .shift]))
 }
 
 /// تسجيل اختصار جديد من صف "غيّر" في تاب الاختصارات.
@@ -17,6 +19,9 @@ final class ShortcutRecorder: ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var shortcut: KeyboardShortcuts.Shortcut? = KeyboardShortcuts.getShortcut(for: .convert)
+    @Published private(set) var fixShortcut: KeyboardShortcuts.Shortcut? = KeyboardShortcuts.getShortcut(for: .fixMixed)
+    /// الاختصار اللي بنسجّله دلوقتي
+    @Published private(set) var target: KeyboardShortcuts.Name = .convert
     /// الزراير اللي المستخدم ضاغط عليها دلوقتي وهو بيسجّل
     @Published private(set) var liveModifiers: NSEvent.ModifierFlags = []
 
@@ -27,13 +32,16 @@ final class ShortcutRecorder: ObservableObject {
 
     /// أجزاء الاختصار الحالي كـ كيكابس: ["⌃", "K"]
     var parts: [String] { Self.parts(of: shortcut) }
+    var fixParts: [String] { Self.parts(of: fixShortcut) }
 
     /// النص المختصر زي "⌃K" (للسايدبار)
     var compact: String { shortcut?.description ?? "" }
+    var fixCompact: String { fixShortcut?.description ?? "" }
 
-    func start() {
+    func start(_ name: KeyboardShortcuts.Name = .convert) {
         guard monitor == nil else { return }
-        KeyboardShortcuts.disable(.convert) // علشان الاختصار الحالي ما يشتغلش وإحنا بنسجّل
+        target = name
+        KeyboardShortcuts.disable(.convert, .fixMixed) // علشان الاختصارات ما تشتغلش وإحنا بنسجّل
         state = .recording
         liveModifiers = []
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
@@ -49,13 +57,14 @@ final class ShortcutRecorder: ObservableObject {
 
     func resetToDefault() {
         cancel()
-        KeyboardShortcuts.reset(.convert)
-        shortcut = KeyboardShortcuts.getShortcut(for: .convert)
+        KeyboardShortcuts.reset(.convert, .fixMixed)
+        reload()
     }
 
     /// بعد "رجّع كل الإعدادات"
     func reload() {
         shortcut = KeyboardShortcuts.getShortcut(for: .convert)
+        fixShortcut = KeyboardShortcuts.getShortcut(for: .fixMixed)
     }
 
     private func handle(_ event: NSEvent) {
@@ -75,12 +84,14 @@ final class ShortcutRecorder: ObservableObject {
             NSSound.beep()
             return
         }
-        if new.isTakenBySystem {
+        // مستخدم في الماك، أو هو نفس الاختصار التاني بتاع حوّل
+        let other = KeyboardShortcuts.getShortcut(for: target == .convert ? .fixMixed : .convert)
+        if new.isTakenBySystem || new == other {
             state = .conflict(new)
             return
         }
-        KeyboardShortcuts.setShortcut(new, for: .convert)
-        shortcut = new
+        KeyboardShortcuts.setShortcut(new, for: target)
+        reload()
         stop()
     }
 
@@ -88,6 +99,7 @@ final class ShortcutRecorder: ObservableObject {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         KeyboardShortcuts.enable(.convert)
+        Prefs.applyFixShortcut() // اختصار تصليح الكلام شغّال بس لو متفعّل من الإعدادات
         state = .idle
         liveModifiers = []
     }

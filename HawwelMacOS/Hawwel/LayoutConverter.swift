@@ -7,7 +7,7 @@
 
 import Carbon
 
-final class LayoutConverter {
+nonisolated final class LayoutConverter: @unchecked Sendable {
     private var enToAr: [String: String] = [:]
     private var arToEn: [String: String] = [:]
     /// كل حرف بيتكتب بأنهي زرار (وهل محتاج Shift) — علشان نكتب في برامج زي Adobe بالزرار الحقيقي
@@ -48,8 +48,51 @@ final class LayoutConverter {
     func convert(_ text: String, capsLock: Bool = false) -> String {
         let text = Self.normalize(text)
         if isToArabic(text) { return map(fixCapsLock(text, capsLock: capsLock), enToAr) }
-        return map(text, arToEn)
+        return Self.mapWords(text) { bestEnglish($0) }
     }
+
+    /// زرار B بيكتب "لا"، وكمان G وبعده H بيكتبوا "لا": فـ "قهلاف" ممكن تكون ribt أو right.
+    /// بنرجّع كل الاحتمالات (لحد 3 مرات في الكلمة).
+    func englishOptions(_ word: String) -> [String] {
+        let first = map(Self.normalize(word), arToEn)
+        let pieces = Self.normalize(word).components(separatedBy: "لا")
+        guard arToEn["لا"] == "b", (2...4).contains(pieces.count) else { return [first] }
+        var options = [map(pieces[0], arToEn)]
+        for piece in pieces.dropFirst() {
+            let rest = map(piece, arToEn)
+            options = options.flatMap { [$0 + "b" + rest, $0 + "gh" + rest] }
+        }
+        return options
+    }
+
+    private func bestEnglish(_ word: String) -> String {
+        let options = englishOptions(word)
+        guard options.count > 1 else { return options[0] }
+        func score(_ s: String) -> Double {
+            let core = s.trimmingCharacters(in: .punctuationCharacters)
+            return LanguageModel.shared.score(core, .en, valid: Speller.shared.isValid(core.lowercased(), .en))
+        }
+        return options.max { score($0) < score($1) } ?? options[0]
+    }
+
+    /// بيطبّق التحويل على كل كلمة لوحدها والمسافات زي ما هي.
+    /// بنمشي على الـ scalars: التشكيل (اللي هو الحروف الكابيتال، زي "ً" = W) بيلزق في المسافة اللي قبله.
+    private static func mapWords(_ text: String, _ convert: (String) -> String) -> String {
+        var out = "", word = ""
+        for s in text.unicodeScalars {
+            if s.properties.isWhitespace {
+                if !word.isEmpty { out += convert(word); word = "" }
+                out.unicodeScalars.append(s)
+            } else {
+                word.unicodeScalars.append(s)
+            }
+        }
+        return word.isEmpty ? out : out + convert(word)
+    }
+
+    /// تحويل في اتجاه محدد: الحروف اللي بلغة تانية بتفضل زي ما هي ("اello" ← "hello")
+    func toEnglish(_ text: String) -> String { map(Self.normalize(text), arToEn) }
+    func toArabic(_ text: String) -> String { map(Self.normalize(text), enToAr) }
 
     /// برامج زي After Effects بتنسخ العربي بأشكال الحروف المتشكّلة (Presentation Forms: ﻣ ﺮ ﺣ ﺒ ﺎ ﻻ)
     /// بدل الحروف العادية (م ر ح ب ا لا)، ومعاها علامات اتجاه مخفية. بنرجّعها للحروف العادية الأول.
@@ -77,7 +120,6 @@ final class LayoutConverter {
         return latin > arabic
     }
 
-    /// بيغيّر كيبورد الماك للكيبورد ده، لو المستخدم مفعّله.
     /// الزرار اللي بيكتب الحرف ده (في الكيبورد الإنجليزي أو العربي)
     func key(for character: String) -> (code: CGKeyCode, shift: Bool)? {
         if character == " " { return (49, false) } // Space
@@ -91,6 +133,7 @@ final class LayoutConverter {
         return Unmanaged<CFString>.fromOpaque(p).takeUnretainedValue() as String
     }
 
+    /// بيغيّر كيبورد الماك للكيبورد ده، لو المستخدم مفعّله.
     static func selectInputSource(id: String) {
         let filter = [kTISPropertyInputSourceID as String: id] as CFDictionary
         guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource],
@@ -119,15 +162,16 @@ final class LayoutConverter {
     }
 
     private func map(_ text: String, _ table: [String: String]) -> String {
-        let chars = Array(text)
+        // scalars مش حروف: "جّ" حرفين على الكيبورد (ج وشدّة)
+        let chars = text.unicodeScalars.map(String.init)
         var out = ""
         var i = 0
         while i < chars.count {
             // نجرب حرفين الأول (علشان "لا")
-            if i + 1 < chars.count, let m = table[String(chars[i...i+1])] {
+            if i + 1 < chars.count, let m = table[chars[i] + chars[i + 1]] {
                 out += m; i += 2; continue
             }
-            out += table[String(chars[i])] ?? String(chars[i])
+            out += table[chars[i]] ?? chars[i]
             i += 1
         }
         return out

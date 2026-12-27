@@ -3,10 +3,11 @@
   "strings": {
     "%lld": {},
     "%lld%%": {},
-    "•": {},
     "+": {},
     "0": {},
     "1": {},
+    "Hawwel": {},
+    "Hawwel · حوّل": {},
     "about.desc": {
       "extractionState": "manual",
       "localizations": {
@@ -98,13 +99,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After Effects now converts both ways (Arabic ⇄ English)"
+            "value": "Automatic conversion as you type (Beta). Turn it on in Settings"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "After Effects بقى بيحوّل في الاتجاهين (عربي ⇄ English)"
+            "value": "تحويل تلقائي وانت بتكتب (بيتا). شغّله من الإعدادات"
           }
         }
       }
@@ -115,13 +116,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adobe apps work even when your keyboard is set to Arabic"
+            "value": "Fix mixed text (Beta): select a sentence and press ⌃⇧⌘K to convert only the wrong words"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "برامج Adobe بقت شغالة حتى لو الكيبورد على العربي"
+            "value": "تصليح الكلام المخلوط (بيتا): حدد الجملة واضغط ‪⌃⇧⌘K‬، والكلمات الغلط بس هي اللي تتحوّل"
           }
         }
       }
@@ -132,13 +133,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صوت خفيف اختياري، والكيبورد بيتغيّر للغة الصح بعد التحويل"
+            "value": "لو مفيش كلام محدد، الاختصار بيحوّل آخر كلمة"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional sound, and the keyboard switches to the right language after converting"
+            "value": "With nothing selected, the shortcut converts the last word"
           }
         }
       }
@@ -149,13 +150,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "غيّر الاختصار من جوه البرنامج، ولو الماك بيستخدمه هيقولك"
+            "value": "تحويل أدق: كلمات زي right وnight، والحروف الكابيتال، والتنوين"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change the shortcut inside the app, with a warning if macOS already uses it"
+            "value": "More accurate: words like \"right\" and \"night\", capital letters, and Arabic tanween"
           }
         }
       }
@@ -387,13 +388,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الإحصائيات مش بتطلع برا جهازك. Hawwel مش بيحفظ الكلام نفسه."
+            "value": "الإحصائيات مش بتطلع برا جهازك، ومش بيتحفظ فيها الكلام نفسه."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stats never leave your Mac. Hawwel never stores the text itself."
+            "value": "Stats never leave your Mac and never include the text itself."
           }
         }
       }
@@ -479,6 +480,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hawwel"
+          }
+        }
+      }
+    },
+    "badge.beta": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيتا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta"
           }
         }
       }
@@ -653,8 +671,6 @@
         }
       }
     },
-    "Hawwel": {},
-    "Hawwel · حوّل": {},
     "home.hero.desc": {
       "extractionState": "manual",
       "localizations": {
@@ -1080,6 +1096,57 @@
         }
       }
     },
+    "sc.fix.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيحوّل الكلمات اللي اتكتبت بالكيبورد الغلط بس، ويسيب الباقي زي ما هو."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converts only the words typed in the wrong layout and leaves the rest as is."
+          }
+        }
+      }
+    },
+    "sc.fix.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متقفل. شغّله من الإعدادات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. Turn it on in Settings."
+          }
+        }
+      }
+    },
+    "sc.fix.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصليح الكلام المخلوط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix mixed text"
+          }
+        }
+      }
+    },
     "sc.flip.desc": {
       "extractionState": "manual",
       "localizations": {
@@ -1182,57 +1249,6 @@
         }
       }
     },
-    "sc.soon": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قريباً"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soon"
-          }
-        }
-      }
-    },
-    "sc.soon.desc": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كل ميزة هتنزل هيبقى ليها اختصار خاص بيها هنا."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each new feature will get its own shortcut here."
-          }
-        }
-      }
-    },
-    "sc.soon.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ميزات جديدة جاية"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More features coming"
-          }
-        }
-      }
-    },
     "set.appearance": {
       "extractionState": "manual",
       "localizations": {
@@ -1297,6 +1313,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "System"
+          }
+        }
+      }
+    },
+    "set.auto": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حوّل تلقائي وانت بتكتب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert automatically as you type"
+          }
+        }
+      }
+    },
+    "set.auto.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لو كتبت كلمة بالكيبورد الغلط ودوست مسافة أو Enter، حوّل بيصلّحها. مش عايزها؟ اضغط ‪%@‬ على طول وحوّل هيفتكر."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a word in the wrong layout and press Space or Enter: Hawwel fixes it. Not what you wanted? Press ‪%@‬ right away and Hawwel will remember."
           }
         }
       }
@@ -1454,6 +1504,40 @@
         }
       }
     },
+    "set.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صلّح الكلام المخلوط بالاختصار"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix mixed text with a shortcut"
+          }
+        }
+      }
+    },
+    "set.fix.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدد الكلام واضغط ‪%@‬: الكلمات اللي اتكتبت بالكيبورد الغلط بس هي اللي تتحوّل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select text and press ‪%@‬: only the words typed in the wrong layout are converted"
+          }
+        }
+      }
+    },
     "set.general": {
       "extractionState": "manual",
       "localizations": {
@@ -1484,6 +1568,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "set.lastWord": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لو مفيش كلام محدد، حوّل آخر كلمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert the last word if nothing is selected"
+          }
+        }
+      }
+    },
+    "set.lastWord.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بيحدد الكلمة اللي قبل المؤشر ويحوّلها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selects the word before the cursor and converts it"
           }
         }
       }
@@ -2168,7 +2286,8 @@
         }
       }
     },
-    "v%@": {}
+    "v%@": {},
+    "•": {}
   },
   "version": "1.0"
 }

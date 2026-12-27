@@ -10,6 +10,9 @@ struct SettingsTab: View {
     @AppStorage(Prefs.language) private var language = AppLanguage.ar.rawValue
     @AppStorage(Prefs.playSound) private var playSound = false
     @AppStorage(Prefs.switchKeyboard) private var switchKeyboard = true
+    @AppStorage(Prefs.convertLastWord) private var convertLastWord = true
+    @AppStorage(Prefs.fixMixed) private var fixMixed = true
+    @AppStorage(Prefs.autoConvert) private var autoConvert = false
     @State private var confirmReset = false
 
     var body: some View {
@@ -44,6 +47,15 @@ struct SettingsTab: View {
                     .onChange(of: playSound) { _, on in if on { ConvertSound.play() } } // تسمعه أول ما تفعّله
                 RowDivider()
                 ToggleRow(title: L("set.switchKb"), detail: L("set.switchKb.desc"), isOn: $switchKeyboard)
+                RowDivider()
+                ToggleRow(title: L("set.lastWord"), detail: L("set.lastWord.desc"), isOn: $convertLastWord)
+                RowDivider()
+                ToggleRow(title: L("set.fix"), detail: L("set.fix.desc", recorder.fixCompact),
+                          badge: L("badge.beta"), isOn: $fixMixed)
+                    .onChange(of: fixMixed) { _, _ in engine.updateBetaFeatures() }
+                RowDivider()
+                ToggleRow(title: L("set.auto"), detail: L("set.auto.desc", recorder.compact), badge: L("badge.beta"), isOn: $autoConvert)
+                    .onChange(of: autoConvert) { _, _ in engine.updateBetaFeatures() }
             }
 
             GroupTitle(text: L("set.updates"))

@@ -305,12 +305,16 @@ struct HWSegmented: View {
 struct ListRow<Trailing: View>: View {
     let title: String
     var detail: String? = nil
+    var badge: String? = nil
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(HW.font(13, .medium)).foregroundStyle(HW.ink)
+                HStack(spacing: 6) {
+                    Text(title).font(HW.font(13, .medium)).foregroundStyle(HW.ink)
+                    if let badge { Pill(text: badge, kind: .info, showDot: false) }
+                }
                 if let detail {
                     Text(detail).font(HW.font(11.5)).foregroundStyle(HW.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -328,12 +332,16 @@ struct ListRow<Trailing: View>: View {
 struct ToggleRow: View {
     let title: String
     var detail: String? = nil
+    var badge: String? = nil
     @Binding var isOn: Bool
 
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(HW.font(13, .medium)).foregroundStyle(HW.ink)
+                HStack(spacing: 6) {
+                    Text(title).font(HW.font(13, .medium)).foregroundStyle(HW.ink)
+                    if let badge { Pill(text: badge, kind: .info, showDot: false) }
+                }
                 if let detail {
                     Text(detail).font(HW.font(11.5)).foregroundStyle(HW.muted)
                         .fixedSize(horizontal: false, vertical: true)

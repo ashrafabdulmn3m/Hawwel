@@ -8,7 +8,10 @@ enum Prefs {
     static let sidebarCollapsed = "sidebarCollapsed"
     static let showMenuBar = "showMenuBar"
     static let playSound = "playSound"
-    static let switchKeyboard = "switchKeyboard"
+    nonisolated static let switchKeyboard = "switchKeyboard"
+    static let convertLastWord = "convertLastWord"
+    static let fixMixed = "fixMixed"                // بيتا: تصليح الكلام المخلوط بالاختصار (⌃⇧⌘K)
+    static let autoConvert = "autoConvert"          // بيتا: التحويل التلقائي وانت بتكتب
     static let hasLaunchedBefore = "hasLaunchedBefore"
 
     /// لازم تتنادى أول حاجة وقت فتح التطبيق
@@ -20,6 +23,9 @@ enum Prefs {
             showMenuBar: true,
             playSound: false,
             switchKeyboard: true,
+            convertLastWord: true,
+            fixMixed: true,
+            autoConvert: false,
         ])
 
         // لغة الواجهة أول مرة: اللي كانوا بيستخدموا Hawwel قبل كده كان عربي،
@@ -36,6 +42,12 @@ enum Prefs {
         }
     }
 
+    /// اختصار تصليح الكلام بيشتغل بس لو متفعّل من الإعدادات
+    static func applyFixShortcut() {
+        if UserDefaults.standard.bool(forKey: fixMixed) { KeyboardShortcuts.enable(.fixMixed) }
+        else { KeyboardShortcuts.disable(.fixMixed) }
+    }
+
     /// بيطبّق المظهر على التطبيق كله (النافذة والمنيو).
     /// بنستخدم NSApp.appearance بدل preferredColorScheme علشان "زي النظام" يرجع صح.
     static func applyAppearance(_ mode: String) {
@@ -50,10 +62,10 @@ enum Prefs {
     /// التشغيل مع الجهاز ولغة الواجهة والإحصائيات بيفضلوا زي ما هم.
     static func resetAll() {
         let d = UserDefaults.standard
-        for key in [appearance, sidebarCollapsed, showMenuBar, playSound, switchKeyboard] {
+        for key in [appearance, sidebarCollapsed, showMenuBar, playSound, switchKeyboard, convertLastWord, fixMixed, autoConvert] {
             d.removeObject(forKey: key)
         }
-        KeyboardShortcuts.reset(.convert)
+        KeyboardShortcuts.reset(.convert, .fixMixed)
         applyAppearance("system")
     }
 }

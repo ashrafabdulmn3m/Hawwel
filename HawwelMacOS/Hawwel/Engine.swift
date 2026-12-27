@@ -27,23 +27,39 @@ final class Engine: ObservableObject {
     @Published var loginError = false
 
     let stats: Stats
+    /// (بيتا) التحويل التلقائي وانت بتكتب
+    private let autoConvert: AutoConvert
 
     // علشان لو الاختصار اتداس مرتين ورا بعض ما يحصلش تداخل
     private var busy = false
 
     init(stats: Stats) {
         self.stats = stats
+        self.autoConvert = AutoConvert(stats: stats)
         KeyboardShortcuts.onKeyUp(for: .convert) { [weak self] in
             // ننتظر شوية علشان المستخدم يرفع إيده من الزراير
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.run() }
         }
+        KeyboardShortcuts.onKeyUp(for: .fixMixed) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.run(mode: .fixMixed) }
+        }
+        updateBetaFeatures()
+    }
+
+    /// الخاصيتين التجريبيين (بيتا)، كل واحدة بتتفعّل لوحدها من الإعدادات
+    func updateBetaFeatures() {
+        if UserDefaults.standard.bool(forKey: Prefs.autoConvert) { autoConvert.start() } else { autoConvert.stop() }
+        Prefs.applyFixShortcut()
     }
 
     // MARK: - Permission / Login
 
     func refreshTrust() {
         let now = AXIsProcessTrusted()
-        if now != trusted { trusted = now }
+        if now != trusted {
+            trusted = now
+            updateBetaFeatures()
+        }
         if now && status == .noPermission { status = .ready }
     }
 
@@ -71,7 +87,14 @@ final class Engine: ObservableObject {
 
     // MARK: - Conversion
 
-    func run() {
+    enum Mode {
+        /// الكلام المحدد كله يتقلب للغة التانية (⌃K)
+        case flip
+        /// الكلمات المكتوبة بالكيبورد الغلط بس هي اللي تتحوّل (⌘⌃⇧K)
+        case fixMixed
+    }
+
+    func run(mode: Mode = .flip) {
         guard !busy else { return }
         guard AXIsProcessTrusted() else {
             trusted = false
@@ -102,8 +125,9 @@ final class Engine: ObservableObject {
             if adobe { LayoutConverter.selectInputSource(id: converter.layoutIDs.en) }
             let delay: TimeInterval = adobe ? 0.12 : 0
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                self?.copySelection(pb, timeout: adobe ? 1.2 : 0.6) { [weak self] text in
+                self?.copySelection(pb, timeout: adobe ? 1.2 : 0.6) { [weak self] copied in
                     guard let self else { return }
+                    self.selectLastWordIfNeeded(copied, pb, mode: mode, timeout: adobe ? 1.2 : 0.6, isPractice: isPractice) { text in
                     guard let text else {
                         // مفيش كلام محدد: ما نعملش حاجة ونقول للمستخدم يحدد الأول
                         if let originalSource { LayoutConverter.selectInputSource(id: originalSource) }
@@ -112,8 +136,27 @@ final class Engine: ObservableObject {
                         self.finish(.noSelection)
                         return
                     }
-                    let toArabic = converter.isToArabic(text)
-                    let output = converter.convert(text, capsLock: capsLock)
+                    let toArabic: Bool
+                    let output: String
+                    switch mode {
+                    case .flip:
+                        toArabic = converter.isToArabic(text)
+                        output = converter.convert(text, capsLock: capsLock)
+                        // لو قلب كلمة التحويل التلقائي لسه محوّلها: يبقى مش عايزها، فيتعلّمها
+                        self.autoConvert.noteManualFlip(result: output)
+                    case .fixMixed:
+                        guard let fixed = MixedFix.fix(text, converter: converter, capsLock: capsLock) else {
+                            // كل الكلام مكتوب صح: نسيبه زي ما هو
+                            if let originalSource { LayoutConverter.selectInputSource(id: originalSource) }
+                            self.restore(pb, saved)
+                            self.busy = false
+                            self.finish(.ready)
+                            return
+                        }
+                        // اتجاه آخر كلمة اتحوّلت: علشان الكيبورد يتغيّر للغة اللي هتكمّل بيها
+                        toArabic = fixed.toArabic
+                        output = fixed.text
+                    }
                     self.replace(with: output, pb, saved, front: front, toArabic: toArabic, converter: converter,
                                  originalSource: originalSource) {
                         self.busy = false
@@ -123,6 +166,29 @@ final class Engine: ObservableObject {
                         }
                         self.afterConvert(toArabic: toArabic, converter: converter)
                     }
+                    }
+                }
+            }
+        }
+    }
+
+    /// لو مفيش كلام محدد: نحدد آخر كلمة قبل المؤشر (لو الإعداد شغّال)،
+    /// أو السطر لحد المؤشر في تصليح الكلام المخلوط (بيحوّل الغلط بس، فآمن)، وننسخه
+    private func selectLastWordIfNeeded(_ copied: String?, _ pb: NSPasteboard, mode: Mode, timeout: TimeInterval,
+                                        isPractice: Bool, _ done: @escaping (String?) -> Void) {
+        let scope: LastWord.Scope = mode == .fixMixed ? .line : .word
+        guard copied == nil, mode == .fixMixed || UserDefaults.standard.bool(forKey: Prefs.convertLastWord),
+              LastWord.select(scope, inOwnApp: isPractice) else {
+            done(copied)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            self.copySelection(pb, timeout: timeout) { text in
+                if text != nil || isPractice { done(text); return }
+                // ⌥⇧← ما حددتش حاجة (آخر سطر عربي): نجرب الاتجاه التاني
+                LastWord.selectOtherDirection(scope)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    self.copySelection(pb, timeout: timeout, done)
                 }
             }
         }
@@ -250,6 +316,7 @@ final class Engine: ObservableObject {
                 guard let e = CGEvent(keyboardEventSource: src, virtualKey: key?.code ?? 0, keyDown: keyDown) else { continue }
                 e.flags = key?.shift == true ? .maskShift : []
                 e.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                e.setIntegerValueField(.eventSourceUserData, value: AutoConvert.eventTag)
                 e.post(tap: .cghidEventTap)
             }
             usleep(4000) // 4ms بين كل حرف علشان البرنامج ما يفوّتش حاجة
