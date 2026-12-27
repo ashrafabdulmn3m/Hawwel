@@ -25,7 +25,6 @@
         <SolidColorBrush x:Key="Danger" Color="#D9534F"/>
         <SolidColorBrush x:Key="Hover" Color="#E9ECF2"/>
         <SolidColorBrush x:Key="SwitchOff" Color="#CDD2DC"/>
-        <SolidColorBrush x:Key="SoonBg" Color="#EAECF0"/>
         <SolidColorBrush x:Key="AccentMid" Color="#B5D2F4"/>
 
         <!-- ===== الخطوط: خط ويندوز (بيدعم العربي والإنجليزي) والأيقونات ===== -->
@@ -83,6 +82,20 @@
         <Style x:Key="Divider" TargetType="Border">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="{DynamicResource Line}"/>
+        </Style>
+
+        <!-- علامة "بيتا" جنب اسم الميزة -->
+        <Style x:Key="BetaBadge" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+            <Setter Property="CornerRadius" Value="99"/>
+            <Setter Property="Padding" Value="8,1"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="BetaBadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
         </Style>
 
         <!-- صف في قايمة: اسم + وصف على ناحية، وحاجة على الناحية التانية -->

@@ -273,23 +273,40 @@
 
                     <!-- ========== الاختصارات ========== -->
                     <StackPanel x:Name="ShortcutsTab" Visibility="Collapsed">
-                        <!-- عادي -->
-                        <Border x:Name="ScIdleCard" Style="{StaticResource CardStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="{h:L sc.flip.title}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{h:L sc.flip.desc}" Style="{StaticResource Hint}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ItemsControl x:Name="ScKeys" FlowDirection="LeftToRight" VerticalAlignment="Center"
-                                                  ItemTemplate="{StaticResource KeyChip}" ItemsPanel="{StaticResource HorizontalPanel}"/>
-                                    <Button Content="{h:L sc.change}" Style="{StaticResource BtnBase}" Margin="8,0,0,0" Click="Record_Click"/>
-                                </StackPanel>
-                            </Grid>
+                        <!-- عادي: كل ميزة والاختصار بتاعها -->
+                        <Border x:Name="ScIdleCard" Style="{StaticResource ListCardStyle}">
+                            <StackPanel>
+                                <Grid Style="{StaticResource ListRow}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="{h:L sc.flip.title}" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="{h:L sc.flip.desc}" Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ItemsControl x:Name="ScKeys" FlowDirection="LeftToRight" VerticalAlignment="Center"
+                                                      ItemTemplate="{StaticResource KeyChip}" ItemsPanel="{StaticResource HorizontalPanel}"/>
+                                        <Button Content="{h:L sc.change}" Style="{StaticResource BtnBase}" Margin="8,0,0,0" Click="Record_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid Style="{StaticResource ListRow}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{h:L sc.fix.title}" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource BetaBadge}">
+                                                <TextBlock Text="{h:L badge.beta}" Style="{StaticResource BetaBadgeText}"/>
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="ScFixDesc" Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ItemsControl x:Name="ScFixKeys" FlowDirection="LeftToRight" VerticalAlignment="Center"
+                                                      ItemTemplate="{StaticResource KeyChip}" ItemsPanel="{StaticResource HorizontalPanel}"/>
+                                        <Button Content="{h:L sc.change}" Style="{StaticResource BtnBase}" Margin="8,0,0,0" Click="RecordFix_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
                         </Border>
 
                         <!-- بيسجّل -->
@@ -330,23 +347,6 @@
                                         <Ellipse Width="7" Height="7" Fill="{DynamicResource Warn}" VerticalAlignment="Center"/>
                                         <TextBlock Text="{h:L sc.conflict}" Margin="6,0,0,0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Warn}"/>
                                     </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-
-                        <!-- الميزات الجاية -->
-                        <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0" Opacity="0.6">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="{h:L sc.soon.title}" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="{h:L sc.soon.desc}" Style="{StaticResource Hint}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Background="{DynamicResource SoonBg}" CornerRadius="99" Padding="10,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{h:L sc.soon}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
                                 </Border>
                             </Grid>
                         </Border>
@@ -526,6 +526,45 @@
                                         <TextBlock Text="{h:L set.switchKb.desc}" Style="{StaticResource Hint}"/>
                                     </StackPanel>
                                     <ToggleButton x:Name="SwitchKbCheck" Grid.Column="1" Style="{StaticResource SwitchStyle}" Click="SwitchKb_Click"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid Style="{StaticResource ListRow}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="{h:L set.lastWord}" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="{h:L set.lastWord.desc}" Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="LastWordCheck" Grid.Column="1" Style="{StaticResource SwitchStyle}" Click="LastWord_Click"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid Style="{StaticResource ListRow}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{h:L set.fix}" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource BetaBadge}">
+                                                <TextBlock Text="{h:L badge.beta}" Style="{StaticResource BetaBadgeText}"/>
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="FixDesc" Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="FixCheck" Grid.Column="1" Style="{StaticResource SwitchStyle}" Click="Fix_Click"/>
+                                </Grid>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Grid Style="{StaticResource ListRow}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{h:L set.auto}" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource BetaBadge}">
+                                                <TextBlock Text="{h:L badge.beta}" Style="{StaticResource BetaBadgeText}"/>
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="AutoConvertDesc" Style="{StaticResource Hint}"/>
+                                        <TextBlock x:Name="AutoConvertError" Text="{h:L set.login.error}" Style="{StaticResource Hint}"
+                                                   Foreground="{DynamicResource Warn}" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="AutoConvertCheck" Grid.Column="1" Style="{StaticResource SwitchStyle}" Click="AutoConvert_Click"/>
                                 </Grid>
                             </StackPanel>
                         </Border>

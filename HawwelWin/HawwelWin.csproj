@@ -18,6 +18,8 @@
     <Copyright>Copyright (c) Ashraf</Copyright>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- الاختبارات مشروع لوحده (tests/)، مش جزء من البرنامج -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,6 +31,9 @@
     <Resource Include="Assets\*.png" />
     <EmbeddedResource Include="Strings.json" LogicalName="Hawwel.Strings.json" />
     <EmbeddedResource Include="Assets\convert-sound.wav" LogicalName="Hawwel.Assets.convert-sound.wav" />
+    <!-- قوايم الكلمات الشائعة: نفس ملفات الماك (HawwelMacOS/Hawwel/words-*.txt) -->
+    <EmbeddedResource Include="Assets\words-ar.txt" LogicalName="Hawwel.Assets.words-ar.txt" />
+    <EmbeddedResource Include="Assets\words-en.txt" LogicalName="Hawwel.Assets.words-en.txt" />
   </ItemGroup>
 
 </Project>

@@ -9,13 +9,16 @@ public enum EngineStatus { Ready, Converted, NoSelection, NoKeyboard, ConsoleApp
 
 /// <summary>
 /// نفس منطق Engine.swift: ينسخ التحديد → يحوّله → يلصقه → يرجّع الـ clipboard القديم.
-/// لو مفيش كلام محدد: ما بيعملش حاجة وبيقول للمستخدم يحدد الأول.
+/// لو مفيش كلام محدد: بيحدد آخر كلمة قبل المؤشر ويحوّلها (لو الإعداد شغّال).
 /// </summary>
 public sealed class Engine : INotifyPropertyChanged
 {
     private EngineStatus _status = EngineStatus.Ready;
     public EngineStatus Status { get => _status; private set { _status = value; OnChanged(); } }
     public string LastError { get; private set; } = "";
+
+    /// <summary>المستخدم قلب كلام بالاختصار (ومعاه النتيجة): التحويل التلقائي بيتعلّم منه</summary>
+    public event Action<string>? Flipped;
 
     /// <summary>بعد كل ضغطة اختصار (نجح ولا لأ) — كارت "جرّب هنا" بيستخدمه</summary>
     public event Action<bool>? Finished;
@@ -38,9 +41,18 @@ public sealed class Engine : INotifyPropertyChanged
     private static readonly string[] AdobePrefixes =
         { "Adobe", "Photoshop", "Illustrator", "InDesign", "AfterFX", "Premiere", "Animate" };
 
-    public async void Run() => await RunAsync();
+    private enum Mode
+    {
+        /// <summary>الكلام المحدد كله يتقلب للغة التانية</summary>
+        Flip,
+        /// <summary>الكلمات المكتوبة بالكيبورد الغلط بس هي اللي تتحوّل</summary>
+        FixMixed,
+    }
 
-    private async Task RunAsync()
+    public async void Run() => await RunAsync(Mode.Flip);
+    public async void RunFixMixed() => await RunAsync(Mode.FixMixed);
+
+    private async Task RunAsync(Mode mode)
     {
         if (_busy) return;
         _busy = true;
@@ -55,11 +67,20 @@ public sealed class Engine : INotifyPropertyChanged
             if (app != null && ConsoleApps.Contains(app)) { result = EngineStatus.ConsoleApp; return; }
             bool practice = string.Equals(app, System.Diagnostics.Process.GetCurrentProcess().ProcessName,
                                           StringComparison.OrdinalIgnoreCase); // كارت "جرّب هنا"
+            bool capsLock = Native.CapsLockOn; // قبل ما نبعت أي ضغطات
 
             await WaitForKeysReleased();
 
             var saved = Snapshot();
             var text = await CopySelection();
+            LastWord.Selection? picked = null;
+            if (text == null && (mode == Mode.FixMixed || _settings.ConvertLastWord))
+            {
+                // تصليح الكلام المخلوط بيحوّل الكلمات الغلط بس، فآمن ناخد السطر كله
+                var scope = mode == Mode.FixMixed ? LastWord.Scope.Line : LastWord.Scope.Word;
+                picked = await LastWord.SelectAsync(scope, app, practice, CopySelection);
+                text = picked?.Text;
+            }
             if (text == null)
             {
                 Restore(saved);
@@ -67,8 +88,21 @@ public sealed class Engine : INotifyPropertyChanged
                 return;
             }
 
-            bool toArabic = LayoutConverter.IsToArabic(text);
-            await Replace(converter.Convert(text), saved, app);
+            // القاموس والحساب على thread تاني علشان الواجهة ما تقفش لو الكلام طويل
+            var converted = await Task.Run(() => Convert(text, mode, converter, capsLock));
+            if (converted is not { } done)
+            {
+                // كل الكلام مكتوب صح: نسيبه زي ما هو
+                if (picked != null) await picked.Undo();
+                Restore(saved);
+                result = EngineStatus.Ready;
+                return;
+            }
+            // لو قلب كلمة التحويل التلقائي لسه محوّلها: يبقى مش عايزها، فيتعلّمها
+            if (mode == Mode.Flip) Flipped?.Invoke(done.Text);
+
+            bool toArabic = done.ToArabic;
+            await Replace(picked?.Before + done.Text, saved, app);
             result = EngineStatus.Converted;
 
             if (!practice) _stats.Record(text.Length, toArabic, AppDisplayName(app));
@@ -88,8 +122,21 @@ public sealed class Engine : INotifyPropertyChanged
         }
     }
 
+    /// <summary>null لو مفيش كلمة محتاجة تتحوّل (تصليح الكلام المخلوط بس)</summary>
+    private static (string Text, bool ToArabic)? Convert(string text, Mode mode, LayoutConverter converter, bool capsLock)
+    {
+        bool toArabic = LayoutConverter.IsToArabic(text);
+        // من عربي لإنجليزي محتاجين القاموس علشان نختار بين ribt و right
+        if (mode == Mode.FixMixed || !toArabic)
+        {
+            var words = MixedFix.LookupsForText(text, converter, capsLock).Distinct().Take(3000).ToList();
+            Speller.Shared.Wait(words, TimeSpan.FromMilliseconds(500));
+        }
+        return mode == Mode.FixMixed ? MixedFix.Fix(text, converter, capsLock) : (converter.Convert(text, capsLock), toArabic);
+    }
+
     /// <summary>اسم البرنامج زي ما بيظهر للمستخدم (WhatsApp بدل whatsapp.exe)</summary>
-    private static string? AppDisplayName(string? process)
+    internal static string? AppDisplayName(string? process)
     {
         if (string.IsNullOrEmpty(process)) return null;
         try

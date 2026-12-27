@@ -5,6 +5,9 @@ using Forms = System.Windows.Forms;
 
 namespace Hawwel;
 
+/// <summary>كل ميزة ليها اختصار خاص بيها</summary>
+public enum Shortcut { Flip, FixMixed }
+
 public partial class App : Application
 {
     public static new App Current => (App)Application.Current;
@@ -14,12 +17,15 @@ public partial class App : Application
     public Stats Stats { get; private set; } = null!;
     /// <summary>الاختصار متسجّل؟ (false لو برنامج تاني واخده)</summary>
     public bool HotkeyOk { get; private set; }
+    /// <summary>اختصار تصليح الكلام المخلوط متسجّل؟ (true لو الميزة مقفولة أصلاً)</summary>
+    public bool FixHotkeyOk { get; private set; } = true;
     public event Action? HotkeyChanged;
     /// <summary>الـ installer لو اتنزّل في الخلفية (نزّل وثبّت تلقائياً)</summary>
     public string? DownloadedInstaller { get; private set; }
     public bool Quitting { get; private set; }
 
-    private HotkeyService _hotkey = null!;
+    private HotkeyService _hotkey = null!, _fixHotkey = null!;
+    private AutoConvert _autoConvert = null!;
     private Forms.NotifyIcon _tray = null!;
     private MainWindow _window = null!;
     private Mutex? _mutex;
@@ -65,7 +71,14 @@ public partial class App : Application
 
         _hotkey = new HotkeyService();
         _hotkey.Pressed += Engine.Run;
-        HotkeyOk = _hotkey.Register(Settings.HotkeyModifiers, Settings.HotkeyVk);
+        _fixHotkey = new HotkeyService();
+        _fixHotkey.Pressed += Engine.RunFixMixed;
+        HotkeyOk = Register(Shortcut.Flip);
+        FixHotkeyOk = Register(Shortcut.FixMixed);
+
+        _autoConvert = new AutoConvert(Settings, OnAutoConverted);
+        Engine.Flipped += _autoConvert.NoteManualFlip;
+        if (Settings.AutoConvert) _autoConvert.Start();
 
         BuildTray();
         _window = new MainWindow();
@@ -145,36 +158,100 @@ public partial class App : Application
         }
     }
 
-    // ---- الاختصار ----
+    // ---- الاختصارات ----
 
-    public bool TrySetHotkey(uint modifiers, uint vk)
+    public (uint Modifiers, uint Vk) KeysOf(Shortcut s) => s == Shortcut.Flip
+        ? (Settings.HotkeyModifiers, Settings.HotkeyVk)
+        : (Settings.FixHotkeyModifiers, Settings.FixHotkeyVk);
+
+    private HotkeyService ServiceOf(Shortcut s) => s == Shortcut.Flip ? _hotkey : _fixHotkey;
+
+    /// <summary>بيسجّل الاختصار الحالي. false لو برنامج تاني واخده.</summary>
+    private bool Register(Shortcut s)
     {
-        if (_hotkey.Register(modifiers, vk))
+        if (s == Shortcut.FixMixed && !Settings.FixMixed)
         {
-            Settings.HotkeyModifiers = modifiers;
-            Settings.HotkeyVk = vk;
-            Settings.Save();
-            SetHotkeyOk(true);
+            _fixHotkey.Unregister();
             return true;
         }
-        SetHotkeyOk(_hotkey.Register(Settings.HotkeyModifiers, Settings.HotkeyVk)); // نرجّع القديم
-        return false;
+        var (modifiers, vk) = KeysOf(s);
+        return ServiceOf(s).Register(modifiers, vk);
     }
 
-    public void PauseHotkey() => _hotkey.Unregister();
-    public void ResumeHotkey() => SetHotkeyOk(_hotkey.Register(Settings.HotkeyModifiers, Settings.HotkeyVk));
-
-    private void SetHotkeyOk(bool ok)
+    /// <summary>false لو الاختصار مشغول (من برنامج تاني، أو من الاختصار التاني بتاع Hawwel)</summary>
+    public bool TrySetHotkey(Shortcut s, uint modifiers, uint vk)
     {
-        if (ok == HotkeyOk) return;
+        var other = s == Shortcut.Flip ? Shortcut.FixMixed : Shortcut.Flip;
+        bool free = KeysOf(other) != (modifiers, vk) && ServiceOf(s).Register(modifiers, vk);
+        if (free)
+        {
+            if (s == Shortcut.Flip) (Settings.HotkeyModifiers, Settings.HotkeyVk) = (modifiers, vk);
+            else (Settings.FixHotkeyModifiers, Settings.FixHotkeyVk) = (modifiers, vk);
+            Settings.Save();
+        }
+        ResumeHotkeys(); // لو مشغول بنرجّع القديم
+        return free;
+    }
+
+    public void ResetHotkeys()
+    {
+        var d = new Settings();
+        (Settings.HotkeyModifiers, Settings.HotkeyVk) = (d.HotkeyModifiers, d.HotkeyVk);
+        (Settings.FixHotkeyModifiers, Settings.FixHotkeyVk) = (d.FixHotkeyModifiers, d.FixHotkeyVk);
+        Settings.Save();
+        PauseHotkeys(); // علشان واحد فيهم ما يبقاش واخد اختصار التاني
+        ResumeHotkeys();
+    }
+
+    public void PauseHotkeys()
+    {
+        _hotkey.Unregister();
+        _fixHotkey.Unregister();
+    }
+
+    public void ResumeHotkeys()
+    {
+        bool ok = Register(Shortcut.Flip), fixOk = Register(Shortcut.FixMixed);
+        if (ok == HotkeyOk && fixOk == FixHotkeyOk) return;
         HotkeyOk = ok;
+        FixHotkeyOk = fixOk;
         HotkeyChanged?.Invoke();
+    }
+
+    // ---- الميزات التجريبية (بيتا) ----
+
+    public void SetFixMixed(bool on)
+    {
+        Settings.FixMixed = on;
+        Settings.Save();
+        ResumeHotkeys();
+    }
+
+    /// <summary>false لو ويندوز رفض نسمع الكيبورد</summary>
+    public bool SetAutoConvert(bool on)
+    {
+        bool ok = !on || _autoConvert.Start();
+        if (!on) _autoConvert.Stop();
+        Settings.AutoConvert = on && ok;
+        Settings.Save();
+        return ok;
+    }
+
+    private async void OnAutoConverted(AutoPlanner.Change change, string? process)
+    {
+        if (Settings.PlaySound) ConvertSound.Play();
+        // كارت "جرّب هنا" ما بيتحسبش في الإحصائيات
+        if (string.Equals(process, System.IO.Path.GetFileNameWithoutExtension(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase)) return;
+        var name = await Task.Run(() => Engine.AppDisplayName(process));
+        Stats.Record(string.Join(" ", change.From).Length, change.ToArabic, name);
     }
 
     /// <summary>بعد "رجّع كل الإعدادات"</summary>
     public void ApplySettingsAfterReset()
     {
-        SetHotkeyOk(_hotkey.Register(Settings.HotkeyModifiers, Settings.HotkeyVk));
+        PauseHotkeys();
+        ResumeHotkeys();
+        SetAutoConvert(Settings.AutoConvert);
         SetTrayVisible(Settings.ShowTray);
     }
 
@@ -234,6 +311,8 @@ public partial class App : Application
         _tray.Visible = false;
         _tray.Dispose();
         _hotkey.Dispose();
+        _fixHotkey.Dispose();
+        _autoConvert.Stop();
         _showEvent?.Set(); // يفكّ الـ thread المستني
         Shutdown();
     }

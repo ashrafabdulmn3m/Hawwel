@@ -15,7 +15,8 @@ public partial class MainWindow : Window
     private static App A => App.Current;
 
     private string _tab = "home";
-    private bool _recording;
+    /// <summary>الاختصار اللي بيتسجّل دلوقتي (null = مش بنسجّل)</summary>
+    private Shortcut? _recording;
     private bool _converted, _noSelection;
     private bool _updating;
     private bool _sized;
@@ -88,10 +89,14 @@ public partial class MainWindow : Window
     private void RefreshAll()
     {
         RefreshHeader();
-        var keys = HotkeyParts(A.Settings.HotkeyModifiers, A.Settings.HotkeyVk);
+        var keys = HotkeyParts(Shortcut.Flip);
         HeroKeys.ItemsSource = keys;
         TryKeys.ItemsSource = keys;
         ScKeys.ItemsSource = keys;
+        ScFixKeys.ItemsSource = HotkeyParts(Shortcut.FixMixed);
+        ScFixKeys.Opacity = A.Settings.FixMixed ? 1 : 0.45;
+        ScFixDesc.Text = Loc.T(!A.Settings.FixMixed ? "sc.fix.off" : A.FixHotkeyOk ? "sc.fix.desc" : "sc.conflict.desc");
+        ScFixDesc.SetResourceReference(TextBlock.ForegroundProperty, A.FixHotkeyOk ? "Muted" : "Warn");
 
         // حالة البرنامج (السايدبار + الكارت اللي فوق)
         bool ok = A.HotkeyOk;
@@ -112,7 +117,7 @@ public partial class MainWindow : Window
         AboutVersion.Text = Loc.F("about.version", Updater.Current);
         NewInTitle.Text = Loc.F("about.newIn", Updater.Current);
         Changelog.Children.Clear();
-        for (int i = 1; i <= 5; i++)
+        for (int i = 1; i <= 4; i++)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             var dot = new TextBlock { Text = "•", Margin = new Thickness(0, 0, 8, 0) };
@@ -154,6 +159,20 @@ public partial class MainWindow : Window
     }
 
     /// <summary>"Ctrl + Alt + K" → ["Ctrl", "+", "Alt", "+", "K"] علشان كل جزء يظهر ككابسة</summary>
+    private static List<string> HotkeyParts(Shortcut s)
+    {
+        var (mods, vk) = A.KeysOf(s);
+        return HotkeyParts(mods, vk);
+    }
+
+    /// <summary>Ctrl+Alt+K جوّه جملة. في العربي لازم علامات الاتجاه علشان ما يتقلبش.</summary>
+    private static string HotkeyInText(Shortcut s)
+    {
+        var (mods, vk) = A.KeysOf(s);
+        var keys = HotkeyService.Describe(mods, vk).Replace(" + ", "+");
+        return Loc.I.IsArabic ? $"\u202A{keys}\u202C" : keys;
+    }
+
     private static List<string> HotkeyParts(uint mods, uint vk)
     {
         var keys = new List<string>();
@@ -216,7 +235,7 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton { Tag: string tab } || !IsInitialized || HomeTab == null) return;
-        if (_recording && tab != "shortcuts") EndRecording();
+        if (_recording != null && tab != "shortcuts") EndRecording();
         _tab = tab;
         HomeTab.Visibility = tab == "home" ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsTab.Visibility = tab == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
@@ -455,6 +474,11 @@ public partial class MainWindow : Window
         LangEn.IsChecked = !Loc.I.IsArabic;
         SoundCheck.IsChecked = s.PlaySound;
         SwitchKbCheck.IsChecked = s.SwitchKeyboard;
+        LastWordCheck.IsChecked = s.ConvertLastWord;
+        FixCheck.IsChecked = s.FixMixed;
+        FixDesc.Text = Loc.F("set.fix.desc", HotkeyInText(Shortcut.FixMixed));
+        AutoConvertCheck.IsChecked = s.AutoConvert;
+        AutoConvertDesc.Text = Loc.F("set.auto.desc", HotkeyInText(Shortcut.Flip));
         AutoUpdateCheck.IsChecked = s.AutoCheckUpdates;
         AutoInstallCheck.IsChecked = s.AutoInstallUpdates;
         AutoInstallCheck.IsEnabled = s.AutoCheckUpdates;
@@ -501,6 +525,25 @@ public partial class MainWindow : Window
     {
         A.Settings.SwitchKeyboard = SwitchKbCheck.IsChecked == true;
         A.Settings.Save();
+    }
+
+    private void LastWord_Click(object sender, RoutedEventArgs e)
+    {
+        A.Settings.ConvertLastWord = LastWordCheck.IsChecked == true;
+        A.Settings.Save();
+    }
+
+    private void Fix_Click(object sender, RoutedEventArgs e)
+    {
+        A.SetFixMixed(FixCheck.IsChecked == true);
+        RefreshAll();
+    }
+
+    private void AutoConvert_Click(object sender, RoutedEventArgs e)
+    {
+        bool ok = A.SetAutoConvert(AutoConvertCheck.IsChecked == true);
+        AutoConvertError.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+        RefreshSettings();
     }
 
     private void AutoUpdate_Click(object sender, RoutedEventArgs e)
@@ -609,10 +652,13 @@ public partial class MainWindow : Window
 
     // ================= تسجيل اختصار جديد =================
 
-    private void Record_Click(object sender, RoutedEventArgs e)
+    private void Record_Click(object sender, RoutedEventArgs e) => StartRecording(Shortcut.Flip);
+    private void RecordFix_Click(object sender, RoutedEventArgs e) => StartRecording(Shortcut.FixMixed);
+
+    private void StartRecording(Shortcut shortcut)
     {
-        _recording = true;
-        A.PauseHotkey(); // علشان الاختصار الحالي ما يشتغلش وإحنا بنسجّل
+        _recording = shortcut;
+        A.PauseHotkeys(); // علشان الاختصارات الحالية ما تشتغلش وإحنا بنسجّل
         ScIdleCard.Visibility = Visibility.Collapsed;
         ScRecCard.Visibility = Visibility.Visible;
         ScConflictCard.Visibility = Visibility.Collapsed;
@@ -625,19 +671,18 @@ public partial class MainWindow : Window
 
     private void EndRecording()
     {
-        _recording = false;
+        _recording = null;
         ScIdleCard.Visibility = Visibility.Visible;
         ScRecCard.Visibility = Visibility.Collapsed;
         ScConflictCard.Visibility = Visibility.Collapsed;
-        A.ResumeHotkey();
+        A.ResumeHotkeys();
         RefreshAll();
     }
 
     private void ResetShortcut_Click(object sender, RoutedEventArgs e)
     {
-        if (_recording) EndRecording();
-        var d = new Settings();
-        A.TrySetHotkey(d.HotkeyModifiers, d.HotkeyVk);
+        if (_recording != null) EndRecording();
+        A.ResetHotkeys();
         RefreshAll();
     }
 
@@ -659,12 +704,12 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyUp(object sender, KeyEventArgs e)
     {
-        if (_recording) ShowLiveKeys();
+        if (_recording != null) ShowLiveKeys();
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (!_recording) return;
+        if (_recording is not { } shortcut) return;
         e.Handled = true;
 
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -695,13 +740,13 @@ public partial class MainWindow : Window
         }
 
         uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
-        if (A.TrySetHotkey(mods, vk))
+        if (A.TrySetHotkey(shortcut, mods, vk))
         {
             EndRecording();
             return;
         }
-        // مستخدم في برنامج تاني: نوريه ونفضل بنسجّل
-        A.PauseHotkey();
+        // مستخدم في برنامج تاني (أو في ميزة تانية هنا): نوريه ونفضل بنسجّل
+        A.PauseHotkeys();
         ScConflictKeys.ItemsSource = HotkeyParts(mods, vk);
         ScConflictCard.Visibility = Visibility.Visible;
     }
@@ -714,7 +759,7 @@ public partial class MainWindow : Window
         if (!App.Current.Quitting)
         {
             e.Cancel = true;
-            if (_recording) EndRecording();
+            if (_recording != null) EndRecording();
             if (App.Current.Settings.ShowTray) Hide();
             else WindowState = WindowState.Minimized; // من غير tray نسيبه في الـ taskbar
         }

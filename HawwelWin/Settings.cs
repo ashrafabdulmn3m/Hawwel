@@ -10,6 +10,9 @@ public sealed class Settings
     // الافتراضي Ctrl+Alt+K (Ctrl+K لوحدها بتتعارض مع "إدراج رابط" في Word والمتصفحات)
     public uint HotkeyModifiers { get; set; } = Native.MOD_CONTROL | Native.MOD_ALT;
     public uint HotkeyVk { get; set; } = 0x4B; // K
+    // تصليح الكلام المخلوط: Ctrl+Alt+Shift+K
+    public uint FixHotkeyModifiers { get; set; } = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_SHIFT;
+    public uint FixHotkeyVk { get; set; } = 0x4B;
     public bool ShowTray { get; set; } = true;
     public bool HasLaunchedBefore { get; set; }
     public string Theme { get; set; } = "system";         // light | dark | system
@@ -17,6 +20,9 @@ public sealed class Settings
     public bool SidebarCollapsed { get; set; }
     public bool PlaySound { get; set; }                   // نغمة خفيفة عند التحويل
     public bool SwitchKeyboard { get; set; } = true;      // غيّر لغة الكيبورد بعد التحويل
+    public bool ConvertLastWord { get; set; } = true;     // لو مفيش كلام محدد، حوّل آخر كلمة
+    public bool FixMixed { get; set; } = true;            // بيتا: تصليح الكلام المخلوط بالاختصار
+    public bool AutoConvert { get; set; }                 // بيتا: التحويل التلقائي وانت بتكتب
     public bool AutoCheckUpdates { get; set; } = true;    // الفحص الدوري من GitHub (ممكن المستخدم يقفله)
     public bool AutoInstallUpdates { get; set; }          // نزّل التحديث في الخلفية
     public DateTime? LastUpdateCheck { get; set; }
@@ -29,11 +35,16 @@ public sealed class Settings
         var d = new Settings();
         HotkeyModifiers = d.HotkeyModifiers;
         HotkeyVk = d.HotkeyVk;
+        FixHotkeyModifiers = d.FixHotkeyModifiers;
+        FixHotkeyVk = d.FixHotkeyVk;
         ShowTray = d.ShowTray;
         Theme = d.Theme;
         SidebarCollapsed = d.SidebarCollapsed;
         PlaySound = d.PlaySound;
         SwitchKeyboard = d.SwitchKeyboard;
+        ConvertLastWord = d.ConvertLastWord;
+        FixMixed = d.FixMixed;
+        AutoConvert = d.AutoConvert;
         AutoCheckUpdates = d.AutoCheckUpdates;
         AutoInstallUpdates = d.AutoInstallUpdates;
         Save();

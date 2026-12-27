@@ -39,7 +39,6 @@ public static class Theme
         ["Danger"]     = ("#D9534F", "#F07470"),
         ["Hover"]      = ("#E9ECF2", "#222A41"),
         ["SwitchOff"]  = ("#CDD2DC", "#3A4360"),
-        ["SoonBg"]     = ("#EAECF0", "#252C40"),
         ["AccentMid"]  = ("#B5D2F4", "#2C4A75"),   // الأعمدة اللي مش النهارده
     };
 

@@ -20,24 +20,20 @@
   "ar": "الموقع الرسمي"
  },
  "about.log.1": {
-  "en": "A new design with a sidebar, and Hawwel now speaks English too",
-  "ar": "تصميم جديد بسايدبار، وHawwel بقى بالإنجليزي كمان"
+  "en": "Automatic conversion as you type (Beta). Turn it on in Settings",
+  "ar": "تحويل تلقائي وانت بتكتب (بيتا). شغّله من الإعدادات"
  },
  "about.log.2": {
-  "en": "Activity tab: your conversion stats, saved only on your Mac",
-  "ar": "تاب النشاط: إحصائيات التحويل، محفوظة على جهازك بس"
+  "en": "Fix mixed text (Beta): select a sentence and press Ctrl+Alt+Shift+K to convert only the wrong words",
+  "ar": "تصليح الكلام المخلوط (بيتا): حدد الجملة واضغط ‪Ctrl+Alt+Shift+K‬، والكلمات الغلط بس هي اللي تتحوّل"
  },
  "about.log.3": {
-  "en": "Optional sound, and the keyboard switches to the right language after converting",
-  "ar": "صوت خفيف اختياري، والكيبورد بيتغيّر للغة الصح بعد التحويل"
+  "en": "With nothing selected, the shortcut converts the last word",
+  "ar": "لو مفيش كلام محدد، الاختصار بيحوّل آخر كلمة"
  },
  "about.log.4": {
-  "en": "Change the shortcut inside the app, with a warning if another app already uses it",
-  "ar": "غيّر الاختصار من جوه البرنامج، ولو برنامج تاني بيستخدمه هيقولك"
- },
- "about.log.5": {
-  "en": "With nothing selected, Hawwel asks you to select the text first",
-  "ar": "لو مفيش كلام محدد، Hawwel بيقولك تحدده الأول"
+  "en": "More accurate: words like \"right\" and \"night\", capital letters, and Arabic tanween",
+  "ar": "تحويل أدق: كلمات زي right وnight، والحروف الكابيتال، والتنوين"
  },
  "about.newIn": {
   "en": "What’s new in {0}",
@@ -88,8 +84,8 @@
   "ar": "عربي ← English"
  },
  "act.foot": {
-  "en": "Stats never leave your PC. Hawwel never stores the text itself.",
-  "ar": "الإحصائيات مش بتطلع برا جهازك. Hawwel مش بيحفظ الكلام نفسه."
+  "en": "Stats never leave your PC and never include the text itself.",
+  "ar": "الإحصائيات مش بتطلع برا جهازك، ومش بيتحفظ فيها الكلام نفسه."
  },
  "act.last7": {
   "en": "Last 7 days",
@@ -110,6 +106,10 @@
  "app.name": {
   "en": "Hawwel",
   "ar": "حوّل"
+ },
+ "badge.beta": {
+  "en": "Beta",
+  "ar": "بيتا"
  },
  "badge.new": {
   "en": "New",
@@ -272,8 +272,20 @@
   "ar": "متعارض"
  },
  "sc.conflict.desc": {
-  "en": "Another app already uses this shortcut. Pick another one.",
-  "ar": "برنامج تاني بيستخدم الاختصار ده. اختار واحد تاني."
+  "en": "Another app or another Hawwel feature already uses this shortcut. Pick another one.",
+  "ar": "برنامج تاني، أو ميزة تانية في Hawwel، بيستخدم الاختصار ده. اختار واحد تاني."
+ },
+ "sc.fix.desc": {
+  "en": "Converts only the words typed in the wrong layout and leaves the rest as is.",
+  "ar": "بيحوّل الكلمات اللي اتكتبت بالكيبورد الغلط بس، ويسيب الباقي زي ما هو."
+ },
+ "sc.fix.off": {
+  "en": "Off. Turn it on in Settings.",
+  "ar": "متقفل. شغّله من الإعدادات."
+ },
+ "sc.fix.title": {
+  "en": "Fix mixed text",
+  "ar": "تصليح الكلام المخلوط"
  },
  "sc.flip.desc": {
   "en": "Converts the selected text to the other layout.",
@@ -303,18 +315,6 @@
   "en": "Restore default shortcuts",
   "ar": "رجّع الاختصارات الافتراضية"
  },
- "sc.soon": {
-  "en": "Soon",
-  "ar": "قريباً"
- },
- "sc.soon.desc": {
-  "en": "Each new feature will get its own shortcut here.",
-  "ar": "كل ميزة هتنزل هيبقى ليها اختصار خاص بيها هنا."
- },
- "sc.soon.title": {
-  "en": "More features coming",
-  "ar": "ميزات جديدة جاية"
- },
  "set.appearance": {
   "en": "Appearance",
   "ar": "المظهر"
@@ -330,6 +330,14 @@
  "set.appearance.system": {
   "en": "System",
   "ar": "زي النظام"
+ },
+ "set.auto": {
+  "en": "Convert automatically as you type",
+  "ar": "حوّل تلقائي وانت بتكتب"
+ },
+ "set.auto.desc": {
+  "en": "Type a word in the wrong layout and press Space or Enter: Hawwel fixes it. Not what you wanted? Press {0} right away and Hawwel will remember.",
+  "ar": "لو كتبت كلمة بالكيبورد الغلط ودوست مسافة أو Enter، حوّل بيصلّحها. مش عايزها؟ اضغط {0} على طول وحوّل هيفتكر."
  },
  "set.autoCheck": {
   "en": "Check for updates automatically",
@@ -383,6 +391,14 @@
   "en": "Conversion",
   "ar": "التحويل"
  },
+ "set.fix": {
+  "en": "Fix mixed text with a shortcut",
+  "ar": "صلّح الكلام المخلوط بالاختصار"
+ },
+ "set.fix.desc": {
+  "en": "Select text and press {0}: only the words typed in the wrong layout are converted",
+  "ar": "حدد الكلام واضغط {0}: الكلمات اللي اتكتبت بالكيبورد الغلط بس هي اللي تتحوّل"
+ },
  "set.general": {
   "en": "General",
   "ar": "عام"
@@ -390,6 +406,14 @@
  "set.language": {
   "en": "Language",
   "ar": "لغة الواجهة"
+ },
+ "set.lastWord": {
+  "en": "Convert the last word if nothing is selected",
+  "ar": "لو مفيش كلام محدد، حوّل آخر كلمة"
+ },
+ "set.lastWord.desc": {
+  "en": "Selects the word before the cursor and converts it",
+  "ar": "بيحدد الكلمة اللي قبل المؤشر ويحوّلها"
  },
  "set.login": {
   "en": "Open Hawwel at login",

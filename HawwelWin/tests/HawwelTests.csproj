@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    اختبارات منطق التحويل (من غير كيبورد ولا شاشة)، بتشتغل على أي نظام:
+        cd HawwelWin/tests ثم dotnet run
+    من غير أي مكتبات من برّه. بترجع 0 لو كله تمام، و1 لو فيه اختبار وقع.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Hawwel.Tests</RootNamespace>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" LinkBase="Core" />
+    <EmbeddedResource Include="..\Assets\words-ar.txt" LogicalName="Hawwel.Assets.words-ar.txt" />
+    <EmbeddedResource Include="..\Assets\words-en.txt" LogicalName="Hawwel.Assets.words-en.txt" />
+    <EmbeddedResource Include="..\Strings.json" LogicalName="Hawwel.Strings.json" />
+  </ItemGroup>
+
+</Project>
