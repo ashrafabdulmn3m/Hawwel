@@ -22,7 +22,9 @@ jobs:
 
       - name: Tests
         working-directory: HawwelLinux
-        run: python -m unittest discover tests -v
+        run: |
+          python -m pip install --quiet jeepney   # لاختبارات التحويل التلقائي
+          python -m unittest discover tests -v
 
       - name: Compute version
         id: ver

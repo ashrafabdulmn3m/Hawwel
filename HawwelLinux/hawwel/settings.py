@@ -14,8 +14,14 @@ _FILE = config_dir() / "settings.json"
 
 @dataclass
 class Settings:
-    # الاختصار بصيغة GNOME (نفس الافتراضي بتاع ويندوز: Ctrl+Alt+K)
+    # الاختصارات بصيغة GNOME (نفس الافتراضي بتاع ويندوز: Ctrl+Alt+K و Ctrl+Alt+Shift+K)
     shortcut: str = "<Primary><Alt>k"
+    fix_shortcut: str = "<Primary><Alt><Shift>k"
+    convert_last_word: bool = True   # لو مفيش كلام محدد
+    fix_mixed: bool = True           # تصليح الكلام المخلوط باختصار خاص بيه (بيتا)
+    auto_convert: bool = False       # التحويل وانت بتكتب (بيتا)
+    # إحنا اللي شغّلنا خدمة الـ accessibility علشان التحويل التلقائي: نرجّعها لما الميزة تتقفل
+    turned_on_accessibility: bool = False
     show_tray: bool = True
     theme: str = "system"            # light | dark | system
     language: str = ""               # ar | en (فاضي = أول مرة)
@@ -52,7 +58,8 @@ class Settings:
     def reset_to_defaults(self) -> None:
         """"رجّع كل الإعدادات": اللغة والإحصائيات والتشغيل مع الجهاز بيفضلوا زي ما هم."""
         d = Settings()
-        for name in ("shortcut", "show_tray", "theme", "sidebar_collapsed", "play_sound", "auto_check_updates"):
+        for name in ("shortcut", "fix_shortcut", "convert_last_word", "fix_mixed", "auto_convert", "show_tray", "theme",
+                     "sidebar_collapsed", "play_sound", "auto_check_updates"):
             setattr(self, name, getattr(d, name))
         self.save()
 

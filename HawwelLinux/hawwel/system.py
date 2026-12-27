@@ -9,6 +9,7 @@ Wayland مش بيسمح للبرامج تعرف البرنامج اللي قدا
 
 from __future__ import annotations
 
+import glob
 import os
 import shutil
 import subprocess
@@ -22,8 +23,16 @@ TERMINALS = {
     "blackbox", "com.raggesilver.blackbox", "org.gnome.console", "org.gnome.ptyxis",
 }
 
+# برامج فيها الأسهم مع Ctrl+Shift بتحرّك رسمة أو بتحدد خلايا لو المؤشر مش جوّه كلام
+_ARROWS_MOVE_THINGS = (
+    "gimp", "inkscape", "org.inkscape", "krita", "blender", "freecad", "kdenlive", "resolve", "figma",
+    "libreoffice-calc", "libreoffice-impress", "libreoffice-draw", "gnumeric",
+)
+
 # كود المفاتيح في Linux (input-event-codes.h) لـ ydotool
-_KEY = {"ctrl": 29, "shift": 42, "c": 46, "v": 47}
+_KEY = {"ctrl": 29, "shift": 42, "c": 46, "v": 47, "left": 105, "right": 106, "home": 102, "end": 107}
+# أسماء المفاتيح في xdotool لو مختلفة عن أسمائنا
+_X_KEY = {"left": "Left", "right": "Right", "home": "Home", "end": "End"}
 
 
 def session_type() -> str:
@@ -102,7 +111,8 @@ def _run(args: list[str], input_text: str | None = None, timeout: float = 2.0) -
 def clipboard_get() -> str | None:
     if session_type() == "x11":
         return _run(["xclip", "-o", "-selection", "clipboard"])
-    return _run(["wl-paste", "--no-newline"])
+    # "text": كلام بس. من غيرها لو المنسوخ صورة هيرجّع محتوى ملف الصورة
+    return _run(["wl-paste", "--no-newline", "--type", "text"])
 
 
 def clipboard_set(text: str) -> None:
@@ -127,7 +137,7 @@ def clipboard_set(text: str) -> None:
 def press_combo(*keys: str) -> None:
     """مثلاً press_combo("ctrl", "c")"""
     if session_type() == "x11":
-        _run(["xdotool", "key", "--clearmodifiers", "+".join(keys)])
+        _run(["xdotool", "key", "--clearmodifiers", "+".join(_X_KEY.get(k, k) for k in keys)])
     else:
         codes = [_KEY[k] for k in keys]
         seq = [f"{c}:1" for c in codes] + [f"{c}:0" for c in reversed(codes)]
@@ -139,19 +149,42 @@ def wait_for_release() -> None:
     time.sleep(0.12 if session_type() == "x11" else 0.3)
 
 
+def caps_lock_on() -> bool:
+    """لمبة Caps Lock (بتشتغل على X11 وWayland من غير أي صلاحيات)"""
+    for path in glob.glob("/sys/class/leds/*::capslock/brightness"):
+        try:
+            with open(path, encoding="ascii") as f:
+                if f.read().strip() not in ("", "0"):
+                    return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 # ---- البرنامج اللي قدام (X11 بس) ----
 
-def active_app() -> tuple[str | None, bool]:
-    """(اسم البرنامج للإحصائيات، هل هو Terminal)"""
+def active_app() -> str | None:
+    """اسم البرنامج زي ما النظام بيعرفه ("gnome-terminal-server"). None على Wayland."""
     if session_type() != "x11" or not _has("xdotool"):
-        return None, False
-    cls = (_run(["xdotool", "getactivewindow", "getwindowclassname"]) or "").strip()
-    if not cls:
-        return None, False
-    is_term = cls.lower() in TERMINALS
-    pretty = cls.split(".")[-1].replace("-", " ").replace("_", " ")
-    pretty = pretty[:1].upper() + pretty[1:]
-    return pretty, is_term
+        return None
+    return (_run(["xdotool", "getactivewindow", "getwindowclassname"]) or "").strip() or None
+
+
+def is_terminal(app: str | None) -> bool:
+    return app is not None and app.lower() in TERMINALS
+
+
+def can_select_with_keys(app: str | None) -> bool:
+    """مفيش كلام محدد: ينفع نحدد آخر كلمة بالأسهم هنا؟"""
+    return not is_terminal(app) and not (app or "").lower().startswith(_ARROWS_MOVE_THINGS)
+
+
+def display_name(app: str | None) -> str | None:
+    """الاسم اللي بيظهر في الإحصائيات ("org.gnome.TextEditor" ← "TextEditor")"""
+    if not app:
+        return None
+    pretty = app.split(".")[-1].replace("-", " ").replace("_", " ").strip()
+    return pretty[:1].upper() + pretty[1:] or None
 
 
 def active_pid() -> int | None:

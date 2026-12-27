@@ -24,7 +24,6 @@ PALETTE = {
     "danger":      ("#D9534F", "#F07470"),
     "hover":       ("#E9ECF2", "#222A41"),
     "switchOff":   ("#CDD2DC", "#3A4360"),
-    "soonBg":      ("#EAECF0", "#252C40"),
 }
 
 FONT_FAMILIES = ["Noto Sans", "Noto Sans Arabic", "Ubuntu", "Cantarell", "Inter", "DejaVu Sans", "sans-serif"]
@@ -49,6 +48,7 @@ QLabel[cls="title"] {{ font-size: 13px; font-weight: 600; }}
 QLabel[cls="rowTitle"] {{ font-size: 13px; font-weight: 500; }}
 QLabel[cls="heroTitle"] {{ font-size: 15px; font-weight: 600; }}
 QLabel[cls="hint"] {{ font-size: 11.5px; color: {c['muted']}; }}
+QLabel[cls="hintWarn"] {{ font-size: 11.5px; color: {c['warn']}; }}
 QLabel[cls="group"] {{ font-size: 11px; font-weight: 600; color: {c['muted']}; }}
 QLabel[cls="stat"] {{ font-size: 24px; font-weight: 700; }}
 QLabel[cls="brand"] {{ font-size: 15px; font-weight: 700; }}
@@ -68,11 +68,9 @@ QFrame[cls="divider"] {{ background: {c['line']}; border: none; }}
 QFrame[cls="pill-ok"] {{ background: {c['okSoft']}; border-radius: 10px; }}
 QFrame[cls="pill-warn"] {{ background: {c['warnSoft']}; border-radius: 10px; }}
 QFrame[cls="pill-info"] {{ background: {c['accentSoft']}; border-radius: 10px; }}
-QFrame[cls="pill-soon"] {{ background: {c['soonBg']}; border-radius: 10px; }}
 QLabel[pill="ok"] {{ color: {c['ok']}; font-size: 11.5px; font-weight: 600; }}
 QLabel[pill="warn"] {{ color: {c['warn']}; font-size: 11.5px; font-weight: 600; }}
 QLabel[pill="info"] {{ color: {c['accent']}; font-size: 11.5px; font-weight: 600; }}
-QLabel[pill="soon"] {{ color: {c['muted']}; font-size: 11.5px; font-weight: 600; }}
 QFrame[cls="state-ok"] {{ background: {c['okSoft']}; border-radius: 8px; }}
 QFrame[cls="state-warn"] {{ background: {c['warnSoft']}; border-radius: 8px; }}
 

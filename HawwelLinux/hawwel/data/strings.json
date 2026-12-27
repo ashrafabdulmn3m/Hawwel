@@ -20,24 +20,20 @@
   "ar": "الموقع الرسمي"
  },
  "about.log.1": {
-  "en": "A new design with a sidebar, in Arabic and English",
-  "ar": "تصميم جديد بسايدبار، بالعربي والإنجليزي"
+  "en": "Automatic conversion as you type (Beta). Turn it on in Settings",
+  "ar": "تحويل تلقائي وانت بتكتب (بيتا). شغّله من الإعدادات"
  },
  "about.log.2": {
-  "en": "Activity tab: your conversion stats, saved only on your Mac",
-  "ar": "تاب النشاط: إحصائيات التحويل، محفوظة على جهازك بس"
+  "en": "Fix mixed text (Beta): select a sentence and press Ctrl+Alt+Shift+K to convert only the wrong words",
+  "ar": "تصليح الكلام المخلوط (بيتا): حدد الجملة واضغط ‪Ctrl+Alt+Shift+K‬، والكلمات الغلط بس هي اللي تتحوّل"
  },
  "about.log.3": {
-  "en": "Optional quiet sound when converting",
-  "ar": "صوت خفيف اختياري عند التحويل"
+  "en": "With nothing selected, the shortcut converts the last word",
+  "ar": "لو مفيش كلام محدد، الاختصار بيحوّل آخر كلمة"
  },
  "about.log.4": {
-  "en": "Set the shortcut inside the app; on GNOME it is applied for you",
-  "ar": "غيّر الاختصار من جوه البرنامج، وعلى GNOME بيتظبط لوحده"
- },
- "about.log.5": {
-  "en": "With nothing selected, Hawwel asks you to select the text first",
-  "ar": "لو مفيش كلام محدد، Hawwel بيقولك تحدده الأول"
+  "en": "More accurate: words like \"right\" and \"night\", capital letters, and Arabic tanween",
+  "ar": "تحويل أدق: كلمات زي right وnight، والحروف الكابيتال، والتنوين"
  },
  "about.newIn": {
   "en": "What’s new in {0}",
@@ -88,8 +84,8 @@
   "ar": "عربي ← English"
  },
  "act.foot": {
-  "en": "Stats never leave your computer. Hawwel never stores the text itself.",
-  "ar": "الإحصائيات مش بتطلع برا جهازك. Hawwel مش بيحفظ الكلام نفسه."
+  "en": "Stats never leave your computer and never include the text itself.",
+  "ar": "الإحصائيات مش بتطلع برا جهازك، ومش بيتحفظ فيها الكلام نفسه."
  },
  "act.last7": {
   "en": "Last 7 days",
@@ -110,6 +106,10 @@
  "app.name": {
   "en": "Hawwel",
   "ar": "حوّل"
+ },
+ "badge.beta": {
+  "en": "Beta",
+  "ar": "بيتا"
  },
  "badge.new": {
   "en": "New",
@@ -268,8 +268,20 @@
   "ar": "متعارض"
  },
  "sc.conflict.desc": {
-  "en": "Your desktop already uses this shortcut. Pick another one.",
-  "ar": "الديسكتوب بيستخدم الاختصار ده. اختار واحد تاني."
+  "en": "Your desktop or another Hawwel feature already uses this shortcut. Pick another one.",
+  "ar": "الديسكتوب، أو ميزة تانية في Hawwel، بيستخدم الاختصار ده. اختار واحد تاني."
+ },
+ "sc.fix.desc": {
+  "en": "Converts only the words typed in the wrong layout and leaves the rest as is.",
+  "ar": "بيحوّل الكلمات اللي اتكتبت بالكيبورد الغلط بس، ويسيب الباقي زي ما هو."
+ },
+ "sc.fix.off": {
+  "en": "Off. Turn it on in Settings.",
+  "ar": "متقفل. شغّله من الإعدادات."
+ },
+ "sc.fix.title": {
+  "en": "Fix mixed text",
+  "ar": "تصليح الكلام المخلوط"
  },
  "sc.flip.desc": {
   "en": "Converts the selected text to the other layout.",
@@ -280,8 +292,8 @@
   "ar": "قلب الكلام (عربي ⇄ English)"
  },
  "sc.foot": {
-  "en": "The shortcut works in every app",
-  "ar": "الاختصار شغّال في أي برنامج"
+  "en": "Shortcuts work in every app",
+  "ar": "الاختصارات شغّالة في أي برنامج"
  },
  "sc.rec.desc": {
   "en": "Press the keys together. Esc to cancel.",
@@ -316,24 +328,12 @@
   "ar": "اتظبط في إعدادات GNOME لوحده."
  },
  "sc.setup.manual": {
-  "en": "Your desktop doesn’t let apps set shortcuts. Add one yourself in your keyboard settings with this command:",
-  "ar": "الديسكتوب بتاعك ما بيسمحش للبرامج تعمل اختصارات. ضيفه بنفسك من إعدادات الكيبورد بالأمر ده:"
+  "en": "Your desktop doesn’t let apps set shortcuts. Add them yourself as custom shortcuts in your keyboard settings:",
+  "ar": "الديسكتوب بتاعك ما بيسمحش للبرامج تعمل اختصارات. ضيفها بنفسك من إعدادات الكيبورد (Custom Shortcuts) بالأوامر دي:"
  },
  "sc.setup.openKb": {
   "en": "Open keyboard settings",
   "ar": "افتح إعدادات الكيبورد"
- },
- "sc.soon": {
-  "en": "Soon",
-  "ar": "قريباً"
- },
- "sc.soon.desc": {
-  "en": "Each new feature will get its own shortcut here.",
-  "ar": "كل ميزة هتنزل هيبقى ليها اختصار خاص بيها هنا."
- },
- "sc.soon.title": {
-  "en": "More features coming",
-  "ar": "ميزات جديدة جاية"
  },
  "set.appearance": {
   "en": "Appearance",
@@ -350,6 +350,18 @@
  "set.appearance.system": {
   "en": "System",
   "ar": "زي النظام"
+ },
+ "set.auto": {
+  "en": "Convert automatically as you type",
+  "ar": "حوّل تلقائي وانت بتكتب"
+ },
+ "set.auto.desc": {
+  "en": "Type a word in the wrong layout and press Space or start a new line: Hawwel fixes it. Not what you wanted? Press {0} right away and Hawwel will remember. Doesn’t work in Chrome or apps built on it, like Slack: use the shortcut there.",
+  "ar": "لو كتبت كلمة بالكيبورد الغلط ودوست مسافة أو نزلت سطر، حوّل بيصلّحها. مش عايزها؟ اضغط {0} على طول وحوّل هيفتكر. مش بيشتغل في Chrome والبرامج المبنية عليه زي Slack: استخدم الاختصار هناك."
+ },
+ "set.auto.unavailable": {
+  "en": "Hawwel can’t reach your system’s accessibility service. Install at-spi2-core, then log out and back in.",
+  "ar": "Hawwel مش قادر يوصل لخدمة الـ accessibility في جهازك. سطّب at-spi2-core، واعمل تسجيل خروج وادخل تاني."
  },
  "set.autoCheck": {
   "en": "Check for updates automatically",
@@ -395,6 +407,14 @@
   "en": "Conversion",
   "ar": "التحويل"
  },
+ "set.fix": {
+  "en": "Fix mixed text with a shortcut",
+  "ar": "صلّح الكلام المخلوط بالاختصار"
+ },
+ "set.fix.desc": {
+  "en": "Select text and press {0}: only the words typed in the wrong layout are converted",
+  "ar": "حدد الكلام واضغط {0}: الكلمات اللي اتكتبت بالكيبورد الغلط بس هي اللي تتحوّل"
+ },
  "set.general": {
   "en": "General",
   "ar": "عام"
@@ -402,6 +422,14 @@
  "set.language": {
   "en": "Language",
   "ar": "لغة الواجهة"
+ },
+ "set.lastWord": {
+  "en": "Convert the last word if nothing is selected",
+  "ar": "لو مفيش كلام محدد، حوّل آخر كلمة"
+ },
+ "set.lastWord.desc": {
+  "en": "Selects the word before the cursor and converts it",
+  "ar": "بيحدد الكلمة اللي قبل المؤشر ويحوّلها"
  },
  "set.login": {
   "en": "Open Hawwel at login",
@@ -436,8 +464,8 @@
   "ar": "ترجّع كل الإعدادات؟"
  },
  "set.resetAll.confirmDesc": {
-  "en": "Appearance, menu bar, sounds and the shortcut go back to their defaults. Your stats and language stay.",
-  "ar": "المظهر والمنيو بار والصوت والاختصار هيرجعوا للافتراضي. الإحصائيات واللغة هيفضلوا زي ما هم."
+  "en": "Appearance, tray icon, sound, conversion features and shortcuts go back to their defaults. Your stats and language stay.",
+  "ar": "المظهر والـ tray والصوت وميزات التحويل والاختصارات هيرجعوا للافتراضي. الإحصائيات واللغة هيفضلوا زي ما هم."
  },
  "set.sound": {
   "en": "Play a sound on convert",

@@ -5,11 +5,11 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QKeySequence, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractButton, QApplication, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QLabel,
+    QAbstractButton, QApplication, QBoxLayout, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QLabel,
     QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from . import i18n, icons, shortcuts, system, updater
+from . import auto_convert, i18n, icons, shortcuts, system, updater
 from .i18n import T
 from .paths import DATA_DIR
 
@@ -100,8 +100,15 @@ def vbox(*widgets, spacing: int = 1) -> QVBoxLayout:
     return v
 
 
+def text_row(texts, *controls) -> QHBoxLayout:
+    """كلام بياخد كل المساحة اللي فاضلة، وجنبه زرار أو حالة"""
+    h = hrow(texts, *controls)
+    h.setStretch(0, 1)
+    return h
+
+
 class Pill(QFrame):
-    """حالة صغيرة: نقطة + كلمة (ok / warn / info / soon)"""
+    """حالة صغيرة: نقطة + كلمة (ok / warn / info)"""
 
     def __init__(self, kind: str = "ok", text: str = "", dot: bool = True):
         super().__init__()
@@ -126,6 +133,18 @@ class Pill(QFrame):
         repolish(self)
 
 
+def beta_title(text: str) -> QHBoxLayout:
+    h = hrow(lbl(text, "rowTitle"), Pill("info", T("badge.beta"), dot=False))
+    h.addStretch(1)
+    return h
+
+
+def accel_in_text(accel: str) -> str:
+    """Ctrl+Alt+K جوّه جملة. في العربي لازم علامات الاتجاه علشان ما يتقلبش."""
+    keys = shortcuts.describe(accel)
+    return f"\u202a{keys}\u202c" if i18n.is_arabic() else keys
+
+
 class Keycaps(QWidget):
     """الكيكابس: دايماً LTR في اللغتين"""
 
@@ -138,6 +157,7 @@ class Keycaps(QWidget):
         self.lay = QHBoxLayout(self)
         self.lay.setContentsMargins(0, 0, 0, 0)
         self.lay.setSpacing(6)
+        self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.keys: list[QLabel] = []
         self.set_parts(parts)
 
@@ -160,11 +180,18 @@ class Keycaps(QWidget):
             k.setMinimumWidth({"small": 24, "regular": 34, "large": 44}[self.size])
             self.lay.addWidget(k)
             self.keys.append(k)
+        self.setMinimumWidth(self.lay.sizeHint().width())  # لو المكان ضيق الكلام اللي جنبها يلف، والزراير ما تتقصش
 
     def set_lit(self, lit: bool) -> None:
         for k in self.keys:
             k.setProperty("lit", "true" if lit else "false")
             repolish(k)
+
+
+def dim(w: QWidget, opacity: float) -> None:
+    eff = QGraphicsOpacityEffect(w)
+    eff.setOpacity(opacity)
+    w.setGraphicsEffect(eff)
 
 
 class Switch(QAbstractButton):
@@ -351,7 +378,7 @@ class MainWindow(QWidget):
         super().__init__()
         self.ctx = ctx                     # التطبيق نفسه (settings, stats, engine, …)
         self.tab = "home"
-        self.recording = False
+        self.recording: str | None = None  # الاختصار اللي بيتسجّل دلوقتي
         self.try_text = T("try.sample").strip("\u200f")
         self.converted = self.no_selection = False
         self.check_message: str | None = None
@@ -415,6 +442,7 @@ class MainWindow(QWidget):
 
         root.addWidget(self._build_footer())
         self.apply_sidebar()
+        self._fit_width()
         self.select_tab(self.tab)
         self.refresh_all()
 
@@ -734,27 +762,28 @@ class MainWindow(QWidget):
         v = QVBoxLayout(page)
         v.setContentsMargins(22, 4, 22, 18)
         v.setSpacing(12)
-        parts = shortcuts.parts(self.ctx.settings.shortcut)
 
-        self.sc_idle, il = card()
-        self.sc_keys = Keycaps(parts)
-        il.addLayout(hrow(vbox(lbl(T("sc.flip.title"), "rowTitle"), lbl(T("sc.flip.desc"), "hint", True)),
-                          self.sc_keys, btn(T("sc.change"), None, self.start_recording), stretch_at=1))
+        # كل ميزة والاختصار بتاعها
+        self.sc_keys, self.sc_fix_keys = Keycaps([]), Keycaps([])
+        self.sc_rows = [self._shortcut_row(which, title, T(desc), keys) for which, title, desc, keys in (
+            (shortcuts.FLIP, lbl(T("sc.flip.title"), "rowTitle"), "sc.flip.desc", self.sc_keys),
+            (shortcuts.FIX_MIXED, beta_title(T("sc.fix.title")), "sc.fix.desc", self.sc_fix_keys))]
+        self.sc_idle = self._list_card(self.sc_rows)
         v.addWidget(self.sc_idle)
 
         self.sc_rec, rl = card("recording")
         self.sc_rec_desc = lbl(T("sc.rec.desc"), "hint", True)
         title = lbl(T("sc.rec.title"), "title")
         self.sc_live = Keycaps(["?"])
-        rl.addLayout(hrow(vbox(title, self.sc_rec_desc), self.sc_live,
-                          btn(T("common.cancel"), "ghost", self.stop_recording), stretch_at=1))
+        rl.addLayout(text_row(vbox(title, self.sc_rec_desc), self.sc_live,
+                              btn(T("common.cancel"), "ghost", self.stop_recording)))
         self.sc_rec.hide()
         v.addWidget(self.sc_rec)
 
         self.sc_conflict, cl = card()
         self.sc_conflict_keys = Keycaps([], "small")
-        cl.addLayout(hrow(vbox(self.sc_conflict_keys, lbl(T("sc.conflict.desc"), "hint", True), spacing=4),
-                          Pill("warn", T("sc.conflict")), stretch_at=1))
+        cl.addLayout(text_row(vbox(self.sc_conflict_keys, lbl(T("sc.conflict.desc"), "hint", True), spacing=4),
+                              Pill("warn", T("sc.conflict"))))
         self.sc_conflict.hide()
         v.addWidget(self.sc_conflict)
 
@@ -762,54 +791,66 @@ class MainWindow(QWidget):
         self.sc_setup, setl = card()
         self.sc_setup_pill = Pill()
         self.sc_setup_text = lbl("", "hint", True)
-        self.sc_setup_cmd = lbl(shortcuts.command(), "code")
-        self.sc_setup_cmd.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.sc_setup_cmd.setLayoutDirection(Qt.LeftToRight)
-        self.sc_setup_cmd.setWordWrap(True)
-        self.sc_copy = btn(T("sc.setup.copy"), "primary", self.copy_command)
+        setl.addLayout(text_row(self.sc_setup_text, self.sc_setup_pill))
+        self.sc_cmds = {which: self._command_box(which, T(title)) for which, title in (
+            (shortcuts.FLIP, "sc.flip.title"), (shortcuts.FIX_MIXED, "sc.fix.title"))}
+        for box in self.sc_cmds.values():
+            setl.addWidget(box)
         self.sc_open = btn(T("sc.setup.openKb"), None, shortcuts.open_keyboard_settings)
-        setl.addLayout(hrow(self.sc_setup_text, self.sc_setup_pill, stretch_at=1))
-        setl.addWidget(self.sc_setup_cmd)
-        btns = hrow(self.sc_copy, self.sc_open)
-        btns.addStretch(1)
-        setl.addLayout(btns)
+        setl.addWidget(self.sc_open, 0, Qt.AlignLeading)
         v.addWidget(self.sc_setup)
-
-        soon, so = card()
-        so.addLayout(hrow(vbox(lbl(T("sc.soon.title"), "rowTitle"), lbl(T("sc.soon.desc"), "hint", True)),
-                          Pill("soon", T("sc.soon"), dot=False), stretch_at=1))
-        eff = QGraphicsOpacityEffect(soon)
-        eff.setOpacity(0.6)
-        soon.setGraphicsEffect(eff)
-        v.addWidget(soon)
 
         v.addLayout(hrow(lbl(T("sc.foot"), "hint"), btn(T("sc.resetDefault"), "ghost", self.reset_shortcut), stretch_at=1))
         v.addStretch(1)
         return scroll_page(page)
 
+    def _shortcut_row(self, which: str, title, desc: str, keys: Keycaps) -> QWidget:
+        change = btn(T("sc.change"), None, lambda: self.start_recording(which))
+        control = QWidget()
+        control.setLayout(hrow(keys, change))
+        control.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Preferred)
+        return self._row(title, desc, control)
+
+    def _command_box(self, which: str, title: str) -> QWidget:
+        """للديسكتوبات اللي المستخدم بيظبط فيها الاختصار بنفسه: الأمر بتاع الميزة وزرار ينسخه"""
+        cmd = lbl(shortcuts.command(which), "code", wrap=True)
+        cmd.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        cmd.setLayoutDirection(Qt.LeftToRight)
+
+        def copy():
+            QGuiApplication.clipboard().setText(shortcuts.command(which))
+            button.setText(T("sc.setup.copied"))
+
+        button = btn(T("sc.setup.copy"), "primary", copy)
+        box = QWidget()
+        lay = vbox(lbl(title, "hint"), spacing=3)
+        lay.addLayout(text_row(cmd, button))
+        box.setLayout(lay)
+        return box
+
     def refresh_shortcuts(self) -> None:
-        accel = self.ctx.settings.shortcut
         for k in (self.hero_keys, self.try_keys, self.sc_keys):
-            k.set_parts(shortcuts.parts(accel))
-        if system.is_gnome_like():
-            ok = shortcuts.gnome_is_applied(accel)
-            self.sc_setup_text.setText(T("sc.setup.gnome" if ok else "sc.setup.failed"))
-            self.sc_setup_pill.set("ok" if ok else "warn", T("home.sys.ok" if ok else "home.sys.off"))
-            self.sc_setup_pill.show()
-            for w in (self.sc_setup_cmd, self.sc_copy, self.sc_open):
-                w.setVisible(not ok)
-        else:
-            self.sc_setup_text.setText(T("sc.setup.manual"))
-            self.sc_setup_pill.hide()
-            for w in (self.sc_setup_cmd, self.sc_copy, self.sc_open):
-                w.show()
+            k.set_parts(shortcuts.parts(self.ctx.settings.shortcut))
 
-    def copy_command(self) -> None:
-        QGuiApplication.clipboard().setText(shortcuts.command())
-        self.sc_copy.setText(T("sc.setup.copied"))
+        fix_on, fix_ok = self.ctx.settings.fix_mixed, self.ctx.is_applied(shortcuts.FIX_MIXED)
+        self.sc_fix_keys.set_parts(shortcuts.parts(self.ctx.settings.fix_shortcut))
+        dim(self.sc_fix_keys, 1 if fix_on else 0.45)
+        detail = self.sc_rows[1].detail
+        detail.setText(T("sc.fix.off" if not fix_on else "sc.fix.desc" if fix_ok else "sc.conflict.desc"))
+        detail.setProperty("cls", "hint" if fix_ok else "hintWarn")
+        repolish(detail)
 
-    def start_recording(self) -> None:
-        self.recording = True
+        manual = not system.is_gnome_like()
+        ok = not manual and self.ctx.is_applied(shortcuts.FLIP)
+        self.sc_setup_text.setText(T("sc.setup.manual" if manual else "sc.setup.gnome" if ok else "sc.setup.failed"))
+        self.sc_setup_pill.set("ok" if ok else "warn", T("home.sys.ok" if ok else "home.sys.off"))
+        self.sc_setup_pill.setVisible(not manual)
+        self.sc_cmds[shortcuts.FLIP].setVisible(not ok)
+        self.sc_cmds[shortcuts.FIX_MIXED].setVisible(manual and fix_on)
+        self.sc_open.setVisible(not ok)
+
+    def start_recording(self, which: str) -> None:
+        self.recording = which
         self.sc_idle.hide()
         self.sc_conflict.hide()
         self.sc_rec.show()
@@ -820,7 +861,7 @@ class MainWindow(QWidget):
     def stop_recording(self) -> None:
         if not self.recording:
             return
-        self.recording = False
+        self.recording = None
         QApplication.instance().removeEventFilter(self)
         self.sc_rec.hide()
         self.sc_conflict.hide()
@@ -828,7 +869,7 @@ class MainWindow(QWidget):
 
     def reset_shortcut(self) -> None:
         self.stop_recording()
-        self.ctx.set_shortcut("<Primary><Alt>k")
+        self.ctx.reset_shortcuts()
 
     def _show_live(self, mods) -> None:
         p = []
@@ -841,9 +882,7 @@ class MainWindow(QWidget):
         if mods & Qt.MetaModifier:
             p.append("Super")
         self.sc_live.set_parts(p + ["?"])
-        eff = QGraphicsOpacityEffect(self.sc_live)
-        eff.setOpacity(1 if p else 0.45)
-        self.sc_live.setGraphicsEffect(eff)
+        dim(self.sc_live, 1 if p else 0.45)
 
     def eventFilter(self, obj: QObject, ev: QEvent) -> bool:
         if not self.recording or ev.type() not in (QEvent.KeyPress, QEvent.KeyRelease, QEvent.ShortcutOverride):
@@ -865,13 +904,19 @@ class MainWindow(QWidget):
         if not accel:
             self.sc_rec_desc.setText(T("sc.rec.needMod"))
             return True
-        if shortcuts.conflicts(accel):
+        self.record(accel)
+        return True
+
+    def record(self, accel: str) -> None:
+        """المستخدم داس الاختصار اللي عايزه. لو مشغول بنوريه ونفضل بنسجّل."""
+        which = self.recording
+        other = shortcuts.FIX_MIXED if which == shortcuts.FLIP else shortcuts.FLIP
+        if shortcuts.conflicts(accel, self.ctx.shortcut(other)):
             self.sc_conflict_keys.set_parts(shortcuts.parts(accel))
             self.sc_conflict.show()
-            return True
+            return
         self.stop_recording()
-        self.ctx.set_shortcut(accel)
-        return True
+        self.ctx.set_shortcut(which, accel)
 
     @staticmethod
     def _to_accel(key: int, mods) -> str | None:
@@ -918,7 +963,6 @@ class MainWindow(QWidget):
             cl.addWidget(lbl(T(key), "hint"))
             self.stat_cards.append(c)
             self.stat_vals.append(val)
-        self._layout_stats(4)
         v.addLayout(self.stat_grid)
 
         chart_card, chl = card()
@@ -959,12 +1003,17 @@ class MainWindow(QWidget):
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
         if hasattr(self, "stat_grid"):
-            # الأرقام الأربعة: جنب بعض، ولو النافذة ضيقة يبقوا 2×2
-            body_w = self.width() - self.side.width() - 45
-            cols = 2 if body_w < 520 else 4
-            if getattr(self, "_stat_cols", 4) != cols:
-                self._stat_cols = cols
-                self._layout_stats(cols)
+            self._fit_width()
+
+    def _fit_width(self) -> None:
+        """لو النافذة ضيقة: الأرقام الأربعة 2×2 بدل جنب بعض، والاختصار تحت اسم الميزة بدل جنبه"""
+        narrow = self.width() - self.side.width() - 45 < 520
+        direction = QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight
+        if self.stat_grid.count() and self.sc_rows[0].layout().direction() == direction:
+            return
+        self._layout_stats(2 if narrow else 4)
+        for row in self.sc_rows:
+            row.layout().setDirection(direction)
 
     @staticmethod
     def _clear(layout) -> None:
@@ -1024,16 +1073,22 @@ class MainWindow(QWidget):
 
     # ================= الإعدادات =================
 
-    def _row(self, title: str, detail: str | None, control: QWidget) -> QWidget:
+    def _row(self, title, detail: str | None, control: QWidget) -> QWidget:
+        """title: كلام، أو عنوان جاهز (beta_title)"""
         w = QWidget()
         h = QHBoxLayout(w)
         h.setContentsMargins(0, 10, 0, 10)
         h.setSpacing(14)
-        texts = vbox(lbl(title, "rowTitle", True))
+        texts = vbox()
+        if isinstance(title, QHBoxLayout):
+            texts.addLayout(title)
+        else:
+            texts.addWidget(title if isinstance(title, QWidget) else lbl(title, "rowTitle", True))
         if detail is not None:
             d = lbl(detail, "hint", True)
             texts.addWidget(d)
             w.detail = d
+        w.texts = texts
         h.addLayout(texts, 1)
         h.addWidget(control, 0, Qt.AlignVCenter)
         w.setMinimumHeight(44)
@@ -1077,7 +1132,19 @@ class MainWindow(QWidget):
 
         group("set.conversion")
         self.sw_sound = Switch(st.play_sound, self.ctx.set_sound)
-        v.addWidget(self._list_card([self._row(T("set.sound"), T("set.sound.desc"), self.sw_sound)]))
+        self.sw_last_word = Switch(st.convert_last_word, self.ctx.set_last_word)
+        self.sw_fix = Switch(st.fix_mixed, self.ctx.set_fix_mixed)
+        self.fix_row = self._row(beta_title(T("set.fix")), "", self.sw_fix)
+        self.sw_auto_convert = Switch(st.auto_convert, self.ctx.set_auto_convert)
+        self.auto_row = self._row(beta_title(T("set.auto")), "", self.sw_auto_convert)
+        self.auto_error = lbl(T("set.auto.unavailable"), "hintWarn", True)
+        self.auto_row.texts.addWidget(self.auto_error)
+        v.addWidget(self._list_card([
+            self._row(T("set.sound"), T("set.sound.desc"), self.sw_sound),
+            self._row(T("set.lastWord"), T("set.lastWord.desc"), self.sw_last_word),
+            self.fix_row,
+            self.auto_row,
+        ]))
 
         group("set.updates")
         self.check_btn = btn(T("set.check.now"), "primary", self.check_updates)
@@ -1097,6 +1164,9 @@ class MainWindow(QWidget):
         self.sw_login.setChecked(launch_at_login())
         self.sw_login.blockSignals(False)
         st = self.ctx.settings
+        self.fix_row.detail.setText(T("set.fix.desc", accel_in_text(st.fix_shortcut)))
+        self.auto_row.detail.setText(T("set.auto.desc", accel_in_text(st.shortcut)))
+        self.auto_error.setVisible(self.ctx.auto_state == auto_convert.UNAVAILABLE)
         detail = T("set.check.version", updater.current())
         if st.last_update_check:
             detail += " · " + T("set.check.last", i18n.ago(st.last_update_check))
@@ -1137,7 +1207,7 @@ class MainWindow(QWidget):
         log, ll = card()
         ll.addLayout(hrow(lbl(T("about.newIn", updater.current()), "title"),
                           Pill("info", T("badge.new"), dot=False), stretch_at=1))
-        for i in range(1, 6):
+        for i in range(1, 5):
             item = lbl("•  " + T(f"about.log.{i}"), "hint", True)
             item.setStyleSheet("font-size: 12px;")
             ll.addWidget(item)

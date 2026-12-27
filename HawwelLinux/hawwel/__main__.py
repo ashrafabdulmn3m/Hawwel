@@ -1,6 +1,7 @@
 """
 hawwel               يفتح البرنامج (أو يجيب النافذة لو شغّال)
 hawwel --convert     يحوّل الكلام المحدد (ده اللي اختصار الكيبورد بيشغّله)
+hawwel --fix         يصلّح الكلمات المكتوبة بالكيبورد الغلط بس (الاختصار التاني)
 hawwel --background  يفتح في الـ tray من غير نافذة (التشغيل مع الجهاز)
 """
 
@@ -30,11 +31,12 @@ def main() -> int:
     if "--version" in args:
         print(__version__)
         return 0
-    convert = "--convert" in args
-    background = "--background" in args or convert
+    # الأمر اللي اختصار الكيبورد طالبه
+    shortcut = "convert" if "--convert" in args else "fix" if "--fix" in args else None
+    background = "--background" in args or shortcut is not None
 
     # البرنامج شغّال؟ نبعتله الأمر ونخرج (سريع: من غير ما نحمّل Qt)
-    if _send("convert" if convert else "show" if not background else "noop"):
+    if _send(shortcut or ("noop" if background else "show")):
         return 0
 
     from PySide6.QtWidgets import QApplication
@@ -42,7 +44,7 @@ def main() -> int:
 
     qapp = QApplication(sys.argv)
     qapp.setQuitOnLastWindowClosed(False)  # قفل النافذة مش بيقفل البرنامج
-    app = HawwelApp(qapp, background=background, convert_on_start=convert)
+    app = HawwelApp(qapp, background=background, run_on_start=shortcut)
     qapp._hawwel = app  # نفضل ماسكينه
     return qapp.exec()
 

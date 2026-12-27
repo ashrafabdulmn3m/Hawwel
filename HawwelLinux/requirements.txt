@@ -1,1 +1,2 @@
 PySide6-Essentials>=6.6
+jeepney>=0.8
