@@ -22,6 +22,13 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <!-- نسخة مايكروسوفت ستور (Store/README.md): dotnet publish -p:Store=true -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- WPF و WinForms مع بعض بيعملوا ambiguity (Clipboard/Application/DataObject...) -->
     <Using Remove="System.Windows.Forms" />

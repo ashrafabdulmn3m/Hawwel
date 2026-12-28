@@ -88,7 +88,7 @@ public partial class App : Application
         Settings.Save();
 
         // مش أول مرة والـ tray شغّال: نفضل مخفيين في الـ tray
-        if (firstRun || !Settings.ShowTray) ShowWindow();
+        if (firstRun || !Settings.ShowTray || !LoginItem.StartHidden) ShowWindow();
 
         StartUpdateChecks();
     }
@@ -110,6 +110,7 @@ public partial class App : Application
 
     private async void StartUpdateChecks()
     {
+        if (!Updater.Enabled) return;
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(12) };
         _updateTimer.Tick += async (_, _) => { if (Settings.AutoCheckUpdates) await CheckForUpdateAsync(false); };
         _updateTimer.Start();
@@ -120,6 +121,7 @@ public partial class App : Application
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync(bool userInitiated)
     {
+        if (!Updater.Enabled) return UpdateCheckResult.UpToDate;
         try
         {
             var info = await Updater.CheckAsync();
@@ -285,11 +287,14 @@ public partial class App : Application
             Engine.Run();
         });
         menu.Items.Add(Loc.T("menu.open"), null, (_, _) => ShowWindow());
-        menu.Items.Add(Loc.T("menu.update"), null, async (_, _) =>
+        if (Updater.Enabled)
         {
-            ShowWindow();
-            await CheckForUpdateAsync(userInitiated: true);
-        });
+            menu.Items.Add(Loc.T("menu.update"), null, async (_, _) =>
+            {
+                ShowWindow();
+                await CheckForUpdateAsync(userInitiated: true);
+            });
+        }
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(Loc.T("menu.quit"), null, (_, _) => Quit());
         var old = _tray.ContextMenuStrip;

@@ -452,7 +452,7 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                                         <TextBlock Text="{h:L set.login}" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock x:Name="LoginError" Text="{h:L set.login.error}" Style="{StaticResource Hint}"
+                                        <TextBlock x:Name="LoginError" Style="{StaticResource Hint}"
                                                    Foreground="{DynamicResource Warn}" Visibility="Collapsed"/>
                                     </StackPanel>
                                     <ToggleButton x:Name="LaunchCheck" Grid.Column="1" Style="{StaticResource SwitchStyle}" Click="Launch_Click"/>
@@ -569,8 +569,8 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="{h:L set.updates}" Style="{StaticResource GroupTitle}" Margin="4,12,4,-4"/>
-                        <Border Style="{StaticResource ListCardStyle}" Margin="0,12,0,0">
+                        <TextBlock x:Name="UpdatesTitle" Text="{h:L set.updates}" Style="{StaticResource GroupTitle}" Margin="4,12,4,-4"/>
+                        <Border x:Name="UpdatesCard" Style="{StaticResource ListCardStyle}" Margin="0,12,0,0">
                             <StackPanel>
                                 <Grid Style="{StaticResource ListRow}">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

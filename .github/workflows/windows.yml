@@ -6,6 +6,10 @@ on:
     paths: ['HawwelWin/**', '.github/workflows/windows.yml']
     tags: ['win-v*']
   workflow_dispatch:
+    inputs:
+      store_version:
+        description: 'رقم إصدار نسخة الستور، زي 2.1.1 (فاضي = آخر إصدار منشور)'
+        required: false
 
 permissions:
   contents: write   # علشان نعمل GitHub Release
@@ -51,3 +55,59 @@ jobs:
         with:
           name: Hawwel for Windows ${{ github.ref_name }}
           files: HawwelWin/dist/Hawwel-Setup.exe
+
+  # نسخة مايكروسوفت ستور. منفصلة عشان لو وقعت متوقفش إصدار GitHub.
+  store:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # محتاجين الـ tags عشان رقم الإصدار
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compute version
+        id: ver
+        shell: pwsh
+        env:
+          INPUT: ${{ inputs.store_version }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          $ver = $env:INPUT
+          if (-not $ver) { $ver = $env:TAG -replace '^win-v','' }
+          if (-not $ver) { $ver = (git tag -l 'win-v*' --sort=-v:refname | Select-Object -First 1) -replace '^win-v','' }
+          "ver=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Build the package
+        shell: pwsh
+        env:
+          VER: ${{ steps.ver.outputs.ver }}
+        run: ./HawwelWin/Store/pack.ps1 -Version $env:VER
+
+      - name: Try it
+        shell: powershell
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Resolution not changed: $_" }
+          ./HawwelWin/Store/smoke-test.ps1 -App HawwelWin/bin/store/app -Shots shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hawwel-Store-Screenshots
+          path: shots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hawwel-Store
+          path: HawwelWin/bin/store/Hawwel-Store.msix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hawwel-Store-Test
+          path: HawwelWin/bin/store/app

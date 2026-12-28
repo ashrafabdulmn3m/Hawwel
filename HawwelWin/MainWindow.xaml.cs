@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private bool _updating;
     private bool _sized;
     private string? _checkMessage;
+    private LoginResult _loginResult;
 
     /// <summary>الحجم الطبيعي للمحتوى أول ما النافذة تفتح، وأصغر حجم ممكن</summary>
     private const double PanelW = 780, PanelH = 560, MinW = 660, MinH = 460;
@@ -465,7 +466,7 @@ public partial class MainWindow : Window
     private void RefreshSettings()
     {
         var s = A.Settings;
-        LaunchCheck.IsChecked = Settings.LaunchAtLogin;
+        RefreshLogin();
         TrayCheck.IsChecked = s.ShowTray;
         ThemeLight.IsChecked = Theme.Mode == Theme.Light;
         ThemeDark.IsChecked = Theme.Mode == Theme.Dark;
@@ -479,6 +480,7 @@ public partial class MainWindow : Window
         FixDesc.Text = Loc.F("set.fix.desc", HotkeyInText(Shortcut.FixMixed));
         AutoConvertCheck.IsChecked = s.AutoConvert;
         AutoConvertDesc.Text = Loc.F("set.auto.desc", HotkeyInText(Shortcut.Flip));
+        UpdatesTitle.Visibility = UpdatesCard.Visibility = Updater.Enabled ? Visibility.Visible : Visibility.Collapsed;
         AutoUpdateCheck.IsChecked = s.AutoCheckUpdates;
         AutoInstallCheck.IsChecked = s.AutoInstallUpdates;
         AutoInstallCheck.IsEnabled = s.AutoCheckUpdates;
@@ -488,15 +490,21 @@ public partial class MainWindow : Window
         CheckDetail.Text = _checkMessage ?? detail;
     }
 
-    private void Launch_Click(object sender, RoutedEventArgs e)
+    private async void RefreshLogin()
     {
-        try
-        {
-            Settings.SetLaunchAtLogin(LaunchCheck.IsChecked == true);
-            LoginError.Visibility = Visibility.Collapsed;
-        }
-        catch { LoginError.Visibility = Visibility.Visible; }
-        LaunchCheck.IsChecked = Settings.LaunchAtLogin;
+        bool on = await LoginItem.IsOnAsync();
+        LaunchCheck.IsChecked = on;
+        if (on && _loginResult == LoginResult.Blocked) _loginResult = LoginResult.Ok; // اتفتح من إعدادات ويندوز
+        LoginError.Text = Loc.T(_loginResult == LoginResult.Blocked ? "set.login.blocked" : "set.login.error");
+        LoginError.Visibility = _loginResult == LoginResult.Ok ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void Launch_Click(object sender, RoutedEventArgs e)
+    {
+        LaunchCheck.IsEnabled = false;
+        _loginResult = await LoginItem.SetAsync(LaunchCheck.IsChecked == true);
+        LaunchCheck.IsEnabled = true;
+        RefreshLogin();
     }
 
     private void Tray_Click(object sender, RoutedEventArgs e) => A.SetTrayVisible(TrayCheck.IsChecked == true);

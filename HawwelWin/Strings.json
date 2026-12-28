@@ -419,6 +419,10 @@
   "en": "Open Hawwel at login",
   "ar": "شغّل Hawwel مع بداية الجهاز"
  },
+ "set.login.blocked": {
+  "en": "Turned off in Windows. Turn it on in Settings > Apps > Startup.",
+  "ar": "مقفول من ويندوز. شغّله من Settings ثم Apps ثم Startup."
+ },
  "set.login.error": {
   "en": "Couldn’t change this setting. Try again.",
   "ar": "معرفتش أغيّر الإعداد ده، جرّب تاني."

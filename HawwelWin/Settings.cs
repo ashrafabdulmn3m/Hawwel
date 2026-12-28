@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text.Json;
-using Microsoft.Win32;
 
 namespace Hawwel;
 
@@ -72,25 +71,5 @@ public sealed class Settings
             File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { }
-    }
-
-    // ---- التشغيل مع بداية ويندوز (بديل SMAppService) ----
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunName = "Hawwel";
-
-    public static bool LaunchAtLogin
-    {
-        get
-        {
-            using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue(RunName) is string;
-        }
-    }
-
-    public static void SetLaunchAtLogin(bool on)
-    {
-        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (on) k.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
-        else k.DeleteValue(RunName, false);
     }
 }

@@ -16,6 +16,13 @@ public sealed record UpdateInfo(Version Version, string Tag, string DownloadUrl,
 /// </summary>
 public static class Updater
 {
+    /// <summary>نسخة مايكروسوفت ستور بتتحدّث من الستور نفسه، فمش بتتصل بـ GitHub خالص</summary>
+#if STORE
+    public static bool Enabled => false;
+#else
+    public static bool Enabled => true;
+#endif
+
     private const string Owner = "ashrafabdulmn3m";
     private const string Repo = "Hawwel";
     private const string TagPrefix = "win-v";
