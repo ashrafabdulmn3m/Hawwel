@@ -234,20 +234,30 @@
                                                 Margin="0,-4" Click="ToActivity_Click"/>
                                         <TextBlock Text="{h:L home.today}" Style="{StaticResource CardTitle}"/>
                                     </DockPanel>
-                                    <UniformGrid Columns="3" Margin="0,6,0,0">
+                                    <!-- الخانة الأخيرة أوسع، وكلامها بيصغر لو المكان ضيق: "أقل من دقيقة" طويلة -->
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="1.5*"/>
+                                        </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock x:Name="TodayConv" Style="{StaticResource StatNumber}"/>
                                             <TextBlock Text="{h:L home.today.conv}" Style="{StaticResource Hint}"/>
                                         </StackPanel>
-                                        <StackPanel>
+                                        <StackPanel Grid.Column="1">
                                             <TextBlock x:Name="TodayChars" Style="{StaticResource StatNumber}"/>
                                             <TextBlock Text="{h:L home.today.chars}" Style="{StaticResource Hint}"/>
                                         </StackPanel>
-                                        <StackPanel>
-                                            <TextBlock x:Name="TodaySaved" Style="{StaticResource StatNumber}"/>
+                                        <StackPanel Grid.Column="2">
+                                            <Grid Height="32">
+                                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                                    <TextBlock x:Name="TodaySaved" Style="{StaticResource StatNumber}"/>
+                                                </Viewbox>
+                                            </Grid>
                                             <TextBlock Text="{h:L home.today.saved}" Style="{StaticResource Hint}"/>
                                         </StackPanel>
-                                    </UniformGrid>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -380,7 +390,11 @@
                             </Border>
                             <Border Style="{StaticResource CardStyle}" Margin="6,0,0,0">
                                 <StackPanel>
-                                    <TextBlock x:Name="StatTime" Style="{StaticResource StatNumber}"/>
+                                    <Grid Height="32">
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="StatTime" Style="{StaticResource StatNumber}"/>
+                                        </Viewbox>
+                                    </Grid>
                                     <TextBlock Text="{h:L act.time}" Style="{StaticResource Hint}"/>
                                 </StackPanel>
                             </Border>

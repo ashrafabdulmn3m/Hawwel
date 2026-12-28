@@ -163,6 +163,12 @@ try {
         foreach ($tab in 'Shortcuts', 'Activity', 'Settings', 'About') { Click "Nav$tab"; Shot "$l-$($tab.ToLower())" }
     }
 
+    # الحجم اللي البرنامج بيفتح بيه: نتأكد إن مفيش كلام مقصوص
+    [void][Win]::SetWindowPos($p.MainWindowHandle, [IntPtr](-1), 40, 20, 796, 600, 0x40)
+    Start-Sleep -Seconds 1
+    foreach ($tab in 'Home', 'Activity') { Click "Nav$tab"; Shot "ar-$($tab.ToLower())-small" }
+    Use-Window $p
+
     Click 'NavSettings'
     Assert (-not (Find 'AutoUpdateCheck')) 'update settings are hidden'
     Assert (-not (Is-On 'LaunchCheck')) 'launch at login starts off'
