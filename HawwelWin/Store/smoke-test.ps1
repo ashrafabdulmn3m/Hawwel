@@ -9,7 +9,7 @@ $Shots = (Resolve-Path $Shots).Path
 
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Runtime.InteropServices; using System.Text;
 public static class Win {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hgt, uint flags);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -21,6 +21,8 @@ public static class Win {
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string id, uint flags);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string type, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, StringBuilder text);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out Rect value, int size);
     public struct Rect { public int Left, Top, Right, Bottom; }
     public static bool IsEnglish(IntPtr h) { return ((long)GetKeyboardLayout(GetWindowThreadProcessId(h, IntPtr.Zero)) & 0xFFFF) == 0x409; }
@@ -44,13 +46,16 @@ function Find([string]$id) {
     $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), $id
     $script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
 }
+function Click-At([int]$x, [int]$y) {
+    [void][Win]::SetCursorPos($x, $y)
+    [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 900
+}
 function Click([string]$id) {
     $e = Find $id
     if (-not $e) { throw "$id is not in the window" }
     $r = $e.Current.BoundingRectangle
-    [void][Win]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
-    [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 900
+    Click-At ($r.X + $r.Width / 2) ($r.Y + $r.Height / 2)
 }
 function Is-On([string]$id) {
     (Find $id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'
@@ -93,24 +98,20 @@ function Flip { Press $ctrl, $alt, 0x4B; Start-Sleep -Milliseconds 1500 }   # Ct
 
 function Use-Notepad {
     [void][Win]::SetWindowPos($script:notepad.MainWindowHandle, [IntPtr](-1), 200, 150, 800, 500, 0x40)
-    [void][Win]::SetCursorPos(600, 400)
-    [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 500
+    Click-At 600 400
     # كل تجربة بتبدأ والكيبورد إنجليزي (0x50 = WM_INPUTLANGCHANGEREQUEST) والصفحة فاضية
     [void][Win]::PostMessage($script:notepad.MainWindowHandle, 0x50, [IntPtr]::Zero, [Win]::LoadKeyboardLayout('00000409', 0))
     foreach ($i in 1..10) { if ([Win]::IsEnglish($script:notepad.MainWindowHandle)) { break }; Start-Sleep -Milliseconds 200 }
     if (-not [Win]::IsEnglish($script:notepad.MainWindowHandle)) { throw 'the keyboard did not switch to English' }
     Press $ctrl, 0x41; Press 0x2E
-    Start-Sleep -Milliseconds 300
+    Click-At 600 400
 }
 function Notepad-Text {
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:notepad.MainWindowHandle)
-    foreach ($type in [System.Windows.Automation.ControlType]::Document, [System.Windows.Automation.ControlType]::Edit) {
-        $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), $type
-        $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-        if ($e) { return $e.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(-1).Trim() }
-    }
-    throw 'Notepad has no text field'
+    $edit = [Win]::FindWindowEx($script:notepad.MainWindowHandle, [IntPtr]::Zero, 'Edit', $null)
+    if ($edit -eq [IntPtr]::Zero) { throw 'Notepad has no text field' }
+    $text = New-Object System.Text.StringBuilder 1000
+    [void][Win]::SendMessage($edit, 0x0D, [IntPtr]1000, $text)   # WM_GETTEXT
+    $text.ToString().Trim()
 }
 function Has-Text([string]$want) {
     foreach ($i in 1..12) {
@@ -137,6 +138,8 @@ try {
     Assert (Has-Text 'مرحبا') 'the shortcut converts the last word'
     Flip
     Assert (Has-Text 'lvpfh') 'the shortcut converts it back'
+    Press $ctrl, 0x41; Flip
+    Assert (Has-Text 'مرحبا') 'the shortcut converts selected text'
 
     Use-Window $p
     Click 'NavSettings'; Click 'AutoConvertCheck'
@@ -146,7 +149,7 @@ try {
     foreach ($try in 1..3) {
         Use-Notepad
         Type-Keys 'hgsghl '; Start-Sleep -Milliseconds 500; Type-Keys 'ugd;l'
-        if (Has-Text 'السلام عليكم') { $converted = $true; break }
+        if (Has-Text 'السلام عليكم') { Write-Host "    worked on try $try"; $converted = $true; break }
     }
     Assert $converted 'words are converted while typing'
     Stop-Process -Id $notepad.Id -Force
