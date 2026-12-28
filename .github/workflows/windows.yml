@@ -88,11 +88,13 @@ jobs:
           VER: ${{ steps.ver.outputs.ver }}
         run: ./HawwelWin/Store/pack.ps1 -Version $env:VER
 
+      # شاشة 1920×1080 وكيبورد إنجليزي وعربي، زي جهاز المستخدم
       - name: Try it
         shell: powershell
         run: |
           reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Resolution not changed: $_" }
+          $langs = New-WinUserLanguageList en-US; $langs.Add('ar-EG'); Set-WinUserLanguageList $langs -Force
           ./HawwelWin/Store/smoke-test.ps1 -App HawwelWin/bin/store/app -Shots shots
 
       - uses: actions/upload-artifact@v4

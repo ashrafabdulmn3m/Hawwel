@@ -1,4 +1,4 @@
-﻿# بيجرّب نسخة الستور على جهاز GitHub Actions: يسجّلها، يفتحها، يصوّر الشاشات، ويختبر "شغّل مع بداية الجهاز".
+﻿# بيجرّب نسخة الستور على جهاز GitHub Actions: يسجّلها، يفتحها، يحوّل كلام في Notepad، يختبر "شغّل مع بداية الجهاز"، ويصوّر الشاشات.
 # بيشيل البرنامج في الآخر، فمتشغّلوش على جهاز عليه نسخة بتستخدمها.
 param([Parameter(Mandatory)][string]$App, [Parameter(Mandatory)][string]$Shots)
 $ErrorActionPreference = 'Stop'
@@ -15,17 +15,30 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string id, uint flags);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out Rect value, int size);
+    public struct Rect { public int Left, Top, Right, Bottom; }
+    public static bool IsEnglish(IntPtr h) { return ((long)GetKeyboardLayout(GetWindowThreadProcessId(h, IntPtr.Zero)) & 0xFFFF) == 0x409; }
+    public static void Key(byte vk, bool up) { keybd_event(vk, (byte)MapVirtualKey(vk, 0), up ? 2u : 0u, UIntPtr.Zero); }
 }
 '@
 
-function Open-App {
-    Start-Process "shell:AppsFolder\$family!Hawwel"
+function Wait-Window([string]$name) {
     foreach ($i in 1..40) {
         Start-Sleep -Milliseconds 500
-        $p = Get-Process Hawwel -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+        $p = Get-Process $name -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
         if ($p) { return $p }
     }
-    throw 'Hawwel did not show its window'
+    throw "$name did not show its window"
+}
+function Open-App {
+    Start-Process "shell:AppsFolder\$family!Hawwel"
+    Wait-Window 'Hawwel'
 }
 function Find([string]$id) {
     $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), $id
@@ -43,10 +56,13 @@ function Is-On([string]$id) {
     (Find $id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'
 }
 function Shot([string]$name) {
-    $r = $script:window.Current.BoundingRectangle
-    $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+    [void][Win]::SetCursorPos(0, 0); Start-Sleep -Milliseconds 300
+    # حدود النافذة اللي باينة بس (9 = DWMWA_EXTENDED_FRAME_BOUNDS)، من غير الهامش الشفاف اللي حواليها
+    $r = New-Object Win+Rect
+    [void][Win]::DwmGetWindowAttribute([IntPtr]$script:window.Current.NativeWindowHandle, 9, [ref]$r, 16)
+    $bmp = New-Object System.Drawing.Bitmap ($r.Right - $r.Left), ($r.Bottom - $r.Top)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
     $bmp.Save("$Shots\$name.png"); $g.Dispose(); $bmp.Dispose()
 }
 function Use-Window($process) {
@@ -60,17 +76,88 @@ function Assert([bool]$ok, [string]$what) {
     Write-Host "ok  $what"
 }
 
+# ---- الكتابة: نفس ضغطات الكيبورد الحقيقي ----
+$ctrl = 0x11; $alt = 0x12
+function Press([int[]]$keys) {
+    foreach ($k in $keys) { [Win]::Key($k, $false); Start-Sleep -Milliseconds 30 }
+    [array]::Reverse($keys)
+    foreach ($k in $keys) { [Win]::Key($k, $true); Start-Sleep -Milliseconds 30 }
+}
+function Type-Keys([string]$keys) {
+    foreach ($c in $keys.ToUpperInvariant().ToCharArray()) {
+        Press $(if ($c -eq ';') { 0xBA } else { [int]$c })
+        Start-Sleep -Milliseconds 60
+    }
+}
+function Flip { Press $ctrl, $alt, 0x4B; Start-Sleep -Milliseconds 1500 }   # Ctrl+Alt+K
+
+function Use-Notepad {
+    [void][Win]::SetWindowPos($script:notepad.MainWindowHandle, [IntPtr](-1), 200, 150, 800, 500, 0x40)
+    [void][Win]::SetCursorPos(600, 400)
+    [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+    # كل تجربة بتبدأ والكيبورد إنجليزي (0x50 = WM_INPUTLANGCHANGEREQUEST) والصفحة فاضية
+    [void][Win]::PostMessage($script:notepad.MainWindowHandle, 0x50, [IntPtr]::Zero, [Win]::LoadKeyboardLayout('00000409', 0))
+    foreach ($i in 1..10) { if ([Win]::IsEnglish($script:notepad.MainWindowHandle)) { break }; Start-Sleep -Milliseconds 200 }
+    if (-not [Win]::IsEnglish($script:notepad.MainWindowHandle)) { throw 'the keyboard did not switch to English' }
+    Press $ctrl, 0x41; Press 0x2E
+    Start-Sleep -Milliseconds 300
+}
+function Notepad-Text {
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:notepad.MainWindowHandle)
+    foreach ($type in [System.Windows.Automation.ControlType]::Document, [System.Windows.Automation.ControlType]::Edit) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), $type
+        $e = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        if ($e) { return $e.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern).DocumentRange.GetText(-1).Trim() }
+    }
+    throw 'Notepad has no text field'
+}
+function Has-Text([string]$want) {
+    foreach ($i in 1..12) {
+        $text = Notepad-Text
+        if ($text -ceq $want) { return $true }
+        Start-Sleep -Milliseconds 250
+    }
+    Write-Host "    Notepad has '$text', expected '$want'"
+    $false
+}
+
 Add-AppxPackage -Register "$App\AppxManifest.xml"
 $package = Get-AppxPackage AshrafAbdulmonem.Hawwel
 try {
     Assert ($package.PackageFamilyName -eq $family) "package identity is $family"
     $p = Open-App
     Assert ($p.Path -like "$App\*") 'runs from the package folder'
-    Use-Window $p
 
+    # التحويل نفسه، في برنامج تاني
+    Start-Process notepad
+    $script:notepad = Wait-Window 'notepad'
+    Use-Notepad
+    Type-Keys 'lvpfh'; Flip
+    Assert (Has-Text 'مرحبا') 'the shortcut converts the last word'
+    Flip
+    Assert (Has-Text 'lvpfh') 'the shortcut converts it back'
+
+    Use-Window $p
+    Click 'NavSettings'; Click 'AutoConvertCheck'
+    Assert (Is-On 'AutoConvertCheck') 'automatic conversion turns on'
+    # أول كلمة بتتحوّل وبتغيّر لغة الكيبورد، فالتانية بتتكتب عربي لوحدها. بنعيد لو أول مرة كانت بطيئة على الجهاز ده.
+    $converted = $false
+    foreach ($try in 1..3) {
+        Use-Notepad
+        Type-Keys 'hgsghl '; Start-Sleep -Milliseconds 500; Type-Keys 'ugd;l'
+        if (Has-Text 'السلام عليكم') { $converted = $true; break }
+    }
+    Assert $converted 'words are converted while typing'
+    Stop-Process -Id $notepad.Id -Force
+
+    Use-Window $p
     foreach ($lang in 'En', 'Ar') {
+        $l = $lang.ToLower()
         Click 'NavSettings'; Click "Lang$lang"
-        foreach ($tab in 'Home', 'Shortcuts', 'Activity', 'Settings', 'About') { Click "Nav$tab"; Shot "$($lang.ToLower())-$($tab.ToLower())" }
+        Click 'NavHome'; Click 'TryReset'; Flip; Shot "$l-converted"
+        Click 'TryReset'; Shot "$l-home"
+        foreach ($tab in 'Shortcuts', 'Activity', 'Settings', 'About') { Click "Nav$tab"; Shot "$l-$($tab.ToLower())" }
     }
 
     Click 'NavSettings'
@@ -100,6 +187,7 @@ catch {
 }
 finally {
     Get-Process Hawwel -ErrorAction SilentlyContinue | Where-Object Path -like "$App\*" | Stop-Process -Force
+    if ($notepad) { Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Seconds 1
     Remove-AppxPackage $package.PackageFullName
 }

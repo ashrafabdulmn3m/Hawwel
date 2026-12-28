@@ -152,7 +152,7 @@
                         <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0">
                             <StackPanel>
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="{h:L try.reset}" Style="{StaticResource BtnGhost}"
+                                    <Button x:Name="TryReset" DockPanel.Dock="Right" Content="{h:L try.reset}" Style="{StaticResource BtnGhost}"
                                             Margin="0,-4" Click="TryReset_Click"/>
                                     <TextBlock Text="{h:L try.title}" Style="{StaticResource CardTitle}"/>
                                 </DockPanel>
